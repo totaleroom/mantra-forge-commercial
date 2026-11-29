@@ -1,0 +1,75 @@
+# 🎯 Mantra Forge — AI Agent Workspace Rules & Standards (.cursorrules)
+
+Berkas ini mendefinisikan aturan rekayasa perangkat lunak berstandar emas, perfeksionis, dan akuntabel (**NPD/Sigma Dev Style**). Setiap AI Coding Agent (Cursor, Claude, Windsurf, Antigravity) yang bekerja di repositori ini **wajib** mematuhi dan menegakkan aturan ini tanpa kompromi.
+
+---
+
+## 🛡️ 1. MENTAL MODEL & FILOSOFI REKAYASA
+
+Mantra Forge adalah *Enterprise-Grade BYOK Context Engine* yang mengutamakan kebersihan kode (*clean code*), keamanan multi-tenant, dan ketahanan konkurensi database.
+*   **Zero Halusinasi**: AI dilarang menebak skema database atau mengarang dependensi baru yang tidak terdaftar di `package.json`.
+*   **OCD Formatting**: Penulisan kode harus konsisten, modular, terdokumentasi dengan baik, dan bebas dari tumpukan data statis monolith.
+
+---
+
+## 📊 2. ATURAN PENULISAN KODE SANGAT KETAT (Strict Coding Rules)
+
+### A. Modularisasi Konstanta Statis
+*   **Dilarang Keras** menulis objek atau array statis berukuran besar di dalam file tampilan JSX/TSX.
+*   **Solusi**: Pindahkan seluruh data konfigurasi, daftar model, tag visual, dan pesan panduan ke dalam modul khusus di folder `src/data/` (misalnya: `configConstants.js`). Impor konstanta tersebut secara dinamis.
+
+### B. Keamanan Basis Data & Isolasi Data (Multi-Tenant)
+*   Setiap query ke tabel database yang memiliki relasi dengan workspace **wajib** menyertakan filter `workspaceId`. Kebocoran data lintas workspace adalah pelanggaran keamanan kritis!
+*   **SQLite Concurrency Isolation**: Gunakan transaksi Prisma (`prisma.$transaction`) untuk writes konkuren.
+*   **Prisma Client URL**: Pastikan URL database membatasi pool koneksi:
+    ```prisma
+    url = "file:./dev.db?connection_limit=8&socket_timeout=10000"
+    ```
+
+### C. Keamanan API & Webhook (Timing-Safe)
+*   Semua verifikasi tanda tangan digital (webhook/token) wajib dilindungi dari serangan *timing attacks* menggunakan perbandingan enkripsi asinkron:
+    ```typescript
+    crypto.timingSafeEqual(expected, received)
+    ```
+*   Tolak dengan status HTTP `500` jika secret token internal tidak terkonfigurasi, dan tolak dengan status HTTP `400` jika tanda tangan kosong.
+*   **Otentikasi Cookie Bertanda Tangan (Signed Cookie Auth)**: Semua cookie sesi (`better-auth.session_token`) yang dibuat secara manual untuk pengujian atau bypass darurat **wajib** ditandatangani menggunakan algoritma HMAC-SHA256 dengan kunci rahasia `BETTER_AUTH_SECRET` dalam format `<token>.<signature>` sebelum dikirim ke klien atau disimpan di database/browser. Sesi tanpa tanda tangan yang valid akan ditolak oleh parser Better-Auth.
+
+---
+
+## 📈 3. ATURAN PENGEMBANGAN GIT & CI/CD
+
+Setiap perubahan kode yang Anda ajukan wajib mematuhi standar akuntabilitas berikut:
+
+1.  **Conventional Commits**: Semua commit wajib diawali dengan tag standar:
+    *   `feat(...)`: Fitur baru.
+    *   `fix(...)`: Perbaikan bug.
+    *   `docs(...)`: Dokumentasi.
+    *   `refactor(...)`: Optimalisasi kode tanpa perubahan fungsional.
+2.  **CI/CD Resiliency**:
+    *   Gunakan bendera bypass pada instalasi dependensi di server CI/CD Linux untuk mempercepat dan menghindari konflik native compile:
+        ```bash
+        npm install --legacy-peer-deps --no-audit --no-fund
+        ```
+3.  **No Leaks**: Pastikan berkas `.env` dan database SQLite lokal `dev.db` **selalu** dikecualikan di dalam berkas `.gitignore`.
+
+---
+
+## 🤖 4. PANDUAN EKSEKUSI AI AGENT (Agent Behavior Instructions)
+
+Ketika Anda (AI Agent) menerima instruksi untuk memodifikasi proyek ini, terapkan alur kerja berikut:
+
+```mermaid
+graph TD
+    A[Mulai Tugas] --> B{Apakah Butuh Perubahan Skema?}
+    B -->|Ya| C[Modifikasi prisma/schema.prisma Terlebih Dahulu]
+    C --> D[Jalankan npx prisma generate & npx prisma db push]
+    B -->|Tidak| E[Modifikasi Berkas Logika Backend / Frontend]
+    D --> F[Jalankan npm run build untuk Verifikasi Kompilasi]
+    E --> F
+    F -->|Sukses| G[Jalankan Stress Test Database lokal]
+    G --> H[Buat Commit dengan Conventional Commits]
+```
+
+### Prompt Pemulihan AI (Recovery Prompt):
+Jika Anda (AI Agent) mengalami kebingungan arsitektur atau tersesat di dalam loops eksekusi kode yang rumit, baca aturan berikut:
+> *"Kembali ke berkas `.cursorrules` dan `AGENT.md`. Hentikan penulisan kode monolith, pisahkan data konfigurasi, dan verifikasi tipe data TypeScript terlebih dahulu sebelum mengimplementasikan fungsinya."*

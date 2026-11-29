@@ -1,0 +1,3 @@
+[console_scripts]
+cli-anything-mantra-forge = cli_anything.mantra_forge.mantra_forge_cli:cli
+mantra-forge = cli_anything.mantra_forge.mantra_forge_cli:cli

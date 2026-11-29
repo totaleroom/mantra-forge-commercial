@@ -1,0 +1,6 @@
+Metadata-Version: 2.1
+Name: cli-anything-mantra-forge
+Version: 1.0.0
+Summary: CLI-Anything harness and Model Context Protocol (MCP) server for Mantra Forge
+Author: TotaleRoom
+Requires-Python: >=3.9

@@ -1,0 +1,391 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ══════════════════════════════════════════════════════════════════
+// AUTH (NextAuth v5)
+// ══════════════════════════════════════════════════════════════════
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  image         String?
+  role          String    @default("member") // "admin" | "member"
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  leads         Lead[]    @relation("AssignedLeads")
+  @@map("users")
+}
+
+model Account {
+  id                  String  @id @default(cuid())
+  userId              String
+  type                String
+  provider            String
+  providerAccountId   String
+  refresh_token       String? @db.Text
+  access_token        String? @db.Text
+  expires_at          Int?
+  token_type          String?
+  scope               String?
+  id_token            String? @db.Text
+  session_state       String?
+  user                User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CONTACTS & LEADS
+// ══════════════════════════════════════════════════════════════════
+
+model Contact {
+  id           String    @id @default(cuid())
+  phone        String    @unique // E.164: 628123456789
+  jid          String?   // cached 628123@s.whatsapp.net
+  displayName  String?
+  source       String    @default("whatsapp")
+  optedIn      Boolean   @default(true)
+  tags         String[]  @default([])
+  notes        String?   @db.Text
+  customerType String    @default("new") // new | returning | vip | blocked
+  memoryMode   String    @default("inherit") // inherit | working | semantic | hybrid | episodic | off
+  personaOverride String? @db.Text
+  maxHistoryMessages Int?
+  tokenBudgetDaily   Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  leads        Lead[]
+  inbound      WhatsAppInbound[]
+  conversations Conversation[]
+  tokenUsage   TokenUsage[]
+  @@map("contacts")
+}
+
+model Lead {
+  id             String    @id @default(cuid())
+  contactId      String
+  contact        Contact   @relation(fields: [contactId], references: [id])
+  pipelineStage  String    @default("new") // new | qualified | proposal | negotiation | won | lost
+  leadScore      Int       @default(0) // 0-100
+  source         String?
+  firstMessage   String?   @db.Text
+  assignedToId   String?
+  assignedTo     User?     @relation("AssignedLeads", fields: [assignedToId], references: [id])
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  deals          Deal[]
+  inbound        WhatsAppInbound[]
+  sequences      FollowUpSequence[]
+  @@map("leads")
+}
+
+model Deal {
+  id              String    @id @default(cuid())
+  leadId          String
+  lead            Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  title           String
+  value           Decimal   @db.Decimal(15, 0) @default(0)
+  stage           String    @default("proposal") // proposal | negotiation | won | lost
+  probability     Int       @default(20) // 0-100
+  expectedClose   DateTime?
+  wonAt           DateTime?
+  lostAt          DateTime?
+  notes           String?   @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  @@map("deals")
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CONVERSATIONS (messaging threads)
+// ══════════════════════════════════════════════════════════════════
+
+model Conversation {
+  id               String    @id @default(cuid())
+  contactId        String
+  contact          Contact   @relation(fields: [contactId], references: [id])
+  jid              String    @unique
+  automationMode   String    @default("inherit") // inherit | auto | off | delay
+  humanTakeover    Boolean   @default(false)
+  delaySeconds     Int       @default(0)
+  threadSummary    String?   @db.Text // episodic memory (L3)
+  lastMessageAt    DateTime  @default(now())
+  unreadCount      Int       @default(0)
+  lastPreview      String?   @db.Text
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  messages         Message[]
+
+  @@index([lastMessageAt])
+  @@index([contactId])
+  @@map("conversations")
+}
+
+model Message {
+  id               String       @id @default(cuid())
+  conversationId   String
+  conversation     Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  inboundId        String?      @unique
+  inbound          WhatsAppInbound? @relation(fields: [inboundId], references: [id])
+  direction        String       // inbound | outbound
+  senderType       String       // customer | ai | human
+  body             String       @db.Text
+  status           String       @default("sent") // pending | sent | failed | scheduled | ignored
+  scheduledAt      DateTime?
+  metadata         Json?        @default("{}")
+  createdAt        DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+// ══════════════════════════════════════════════════════════════════
+// KEYWORD TRIGGERS
+// ══════════════════════════════════════════════════════════════════
+
+model KeywordTrigger {
+  id            String   @id @default(cuid())
+  name          String
+  keywords      String[]
+  matchMode     String   @default("any") // any | all | exact
+  action        String   // auto_reply | handoff | tag | set_mode_off | set_mode_delay
+  replyTemplate String?  @db.Text
+  delaySeconds  Int?
+  tagName       String?
+  enabled       Boolean  @default(true)
+  priority      Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([enabled, priority])
+  @@map("keyword_triggers")
+}
+
+
+model WhatsAppInbound {
+  id            String    @id @default(cuid())
+  jid           String
+  body          String    @db.Text
+  status        String    @default("pending") // pending | screened | replied | ignored | scheduled
+  reply         String?   @db.Text
+  contactId     String?
+  contact       Contact?  @relation(fields: [contactId], references: [id])
+  leadId        String?
+  lead          Lead?     @relation(fields: [leadId], references: [id])
+  message       Message?
+  obsidianPath  String?
+  metadata      Json?     @default("{}")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([jid, createdAt])
+  @@map("whatsapp_inbound")
+}
+
+// ══════════════════════════════════════════════════════════════════
+// KNOWLEDGE BASE + RAG (pgvector)
+// ══════════════════════════════════════════════════════════════════
+
+model KnowledgeBase {
+  id        String    @id @default(cuid())
+  title     String
+  content   String    @db.Text
+  category  String?   // faq | pricing | workflow | product
+  tags      String[]  @default([])
+  metadata  Json?     @default("{}")
+  createdAt DateTime  @default(now())
+
+  chunks    KnowledgeBaseChunk[]
+  @@map("knowledge_base")
+}
+
+model KnowledgeBaseChunk {
+  id        String    @id @default(cuid())
+  kbId      String
+  kb        KnowledgeBase @relation(fields: [kbId], references: [id], onDelete: Cascade)
+  content   String    @db.Text
+  // embedding vector(1536) // Uncomment when using pgvector native
+  embedding String?   @db.Text // JSON stringified float[] for Supabase
+  createdAt DateTime  @default(now())
+
+  @@index([kbId])
+  @@map("knowledge_base_chunks")
+}
+
+// ══════════════════════════════════════════════════════════════════
+// FOLLOW-UP SEQUENCES
+// ══════════════════════════════════════════════════════════════════
+
+model FollowUpSequence {
+  id              String    @id @default(cuid())
+  leadId          String
+  lead            Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  step            Int       @default(1)
+  triggerType     String    // no_reply | stage_change | scheduled | tag_added
+  messageTemplate String    @db.Text
+  delayHours      Int       @default(24)
+  status          String    @default("pending") // pending | sent | cancelled | failed
+  scheduledAt     DateTime?
+  sentAt          DateTime?
+  createdAt       DateTime  @default(now())
+  @@map("follow_up_sequences")
+}
+
+// ══════════════════════════════════════════════════════════════════
+// TENANTS (multi-product support)
+// ══════════════════════════════════════════════════════════════════
+
+model Tenant {
+  id                  String   @id @default(cuid())
+  slug                String   @unique // mantraskill | mantraroom | ...
+  name                String
+  brandName           String?
+  gowaDeviceId        String?
+  webhookSecret       String?
+  obsidianVaultPath   String?
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now())
+
+  @@map("tenants")
+}
+
+// ══════════════════════════════════════════════════════════════════
+// BOT CONFIG (singleton — id = "default")
+// ══════════════════════════════════════════════════════════════════
+
+model BotConfig {
+  id                  String   @id @default("default")
+  displayName         String   @default("Asisten")
+  persona             String   @default("Kamu adalah asisten penjualan ramah. Jawab singkat dalam Bahasa Indonesia.") @db.Text
+  personaPreset       String   @default("sales") // sales | support | friendly | custom
+  greeting            String?  @db.Text
+  outsideHoursReply   String?  @db.Text
+  fallbackReply       String?  @db.Text
+  rejectReply         String?  @db.Text
+  handoffKeywords     String[] @default(["human", "cs", "orang"])
+  blockedKeywords     String[] @default(["crypto", "pinjaman cepat"])
+  allowedJids         String[] @default([])
+  rateLimitPerMinute  Int      @default(10)
+  timezone            String   @default("Asia/Jakarta")
+  businessHoursStart  String   @default("09:00")
+  businessHoursEnd    String   @default("21:00")
+  maxReplyLength      Int      @default(500)
+  maxOutputTokens     Int      @default(300)
+  memoryMode          String   @default("hybrid") // working | semantic | hybrid | episodic
+  maxHistoryMessages  Int      @default(8)
+  maxRagChunks        Int      @default(3)
+  episodicEnabled     Boolean  @default(true)
+  tokenBudgetDaily    Int      @default(50000)
+  ragEnabled          Boolean  @default(true)
+  similarityThreshold Float    @default(0.75)
+  ragHandoffThreshold Float    @default(0.55)
+  citeSourcesEnabled  Boolean  @default(true)
+  qualifiedScoreThreshold Int  @default(50)
+  proposalScoreThreshold  Int  @default(75)
+  followUpDelayHours  Int      @default(24)
+  summaryEveryMessages Int     @default(12)
+  aiEnabled           Boolean  @default(true)
+  automationMode      String   @default("auto") // auto | off | delay
+  automationDelaySec  Int      @default(30)
+  providerId          String   @default("openai")
+  providerModel       String   @default("gpt-4o-mini")
+  customBase          String?
+  customModel         String?
+  providerConfigEnc   String?  @db.Text
+  temperature         Float    @default(0.5)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@map("bot_config")
+}
+
+// ══════════════════════════════════════════════════════════════════
+// TOKEN USAGE (budget tracking)
+// ══════════════════════════════════════════════════════════════════
+
+model TokenUsage {
+  id          String   @id @default(cuid())
+  contactId   String
+  contact     Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  date        String   // YYYY-MM-DD
+  tokensIn    Int      @default(0)
+  tokensOut   Int      @default(0)
+  totalTokens Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([contactId, date])
+  @@index([date])
+  @@map("token_usage")
+}
+
+model QuickReply {
+  id        String   @id @default(cuid())
+  name      String
+  shortcut  String?
+  body      String   @db.Text
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("quick_replies")
+}
+
+model EmbeddingCache {
+  id        String   @id @default(cuid())
+  queryHash String   @unique
+  embedding String   @db.Text
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("embedding_cache")
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  type      String
+  contactId String?
+  value     Float?
+  metadata  Json?    @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@map("analytics_events")
+}

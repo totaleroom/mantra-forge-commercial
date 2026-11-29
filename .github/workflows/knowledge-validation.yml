@@ -1,0 +1,41 @@
+name: 🧪 Automated Validation Pipeline (CI)
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main, dev ]
+
+jobs:
+  validate-project:
+    name: Code & Schema Validation
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "file:./prisma/dev.db"
+
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: 📦 Install Project Dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: 🧱 Ensure SQLite DB file exists
+        run: mkdir -p prisma && touch prisma/dev.db
+
+      - name: 🛡️ Validate Prisma Database Schema
+        run: npx prisma validate
+
+      - name: ⚙️ Generate Prisma Client
+        run: npx prisma generate
+
+      - name: 🛠️ Execute Production Compiler Build (Vite)
+        run: npm run build
+        env:
+          VITE_BYPASS_AUTH: "true"

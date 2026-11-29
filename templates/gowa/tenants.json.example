@@ -1,0 +1,33 @@
+{
+  "webhook_secret": "REPLACE_WITH_GOWA_WEBHOOK_SECRET",
+  "default_webhook_url": "http://127.0.0.1:3000/api/whatsapp/webhook/inbound",
+  "tenants": [
+    {
+      "slug": "mantraroom",
+      "name": "Mantra Forge",
+      "device_id": "",
+      "webhook_url": "http://127.0.0.1:3000/api/whatsapp/tenants/mantraroom/webhook/inbound",
+      "webhook_secret": "REPLACE_PER_TENANT_OR_SAME_AS_GLOBAL",
+      "obsidian_vault": "/home/hermes/vaults/mantra-wiki",
+      "screening_config": "/home/hermes/whatsapp/tenants/mantraroom-screening.json"
+    },
+    {
+      "slug": "mantraskill",
+      "name": "MantraSkill",
+      "device_id": "",
+      "webhook_url": "https://hgqjpfswpxdxobrfqroq.supabase.co/functions/v1/whatsapp-inbound",
+      "webhook_secret": "REPLACE_PER_TENANT_OR_SAME_AS_GLOBAL",
+      "obsidian_vault": "/home/hermes/vaults/mantra-wiki",
+      "screening_config": "/home/hermes/whatsapp/tenants/mantraskill-screening.json",
+      "comment": "Career sprint SaaS — CS + payment notify via Supabase Edge Functions"
+    },
+    {
+      "slug": "example-other-saas",
+      "name": "Other SaaS Product",
+      "device_id": "",
+      "webhook_url": "https://your-other-saas.com/api/whatsapp/webhook/inbound",
+      "webhook_secret": "REPLACE",
+      "comment": "Add gowa device_id after QR pairing to route this device's messages"
+    }
+  ]
+}

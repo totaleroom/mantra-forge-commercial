@@ -1,0 +1,13 @@
+{
+  "allowed_jids": [],
+  "blocked_keywords": ["crypto", "pinjaman cepat", "klik link", "hadiah"],
+  "rate_limit_per_minute": 5,
+  "business_hours": {
+    "tz": "Asia/Jakarta",
+    "start": "09:00",
+    "end": "18:00"
+  },
+  "outside_hours_reply": "Terima kasih sudah menghubungi kami. Jam operasional 09:00–18:00 WIB. Pesan Anda tercatat dan akan dibalas besok.",
+  "reject_reply": null,
+  "human_handoff_keywords": ["bicara manusia", "cs", "komplain", "marah", "refund"]
+}

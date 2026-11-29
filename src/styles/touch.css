@@ -1,0 +1,1006 @@
+/* ── Touch & portrait layout utilities ───────────────────────────── */
+
+:root {
+  --touch-target-min: 44px;
+  --touch-target-comfortable: 48px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --workspace-bottom-nav-h: 68px;
+  /* Z-index scale — keep layering consistent app-wide */
+  --z-nav: 200;
+  --z-dropdown: 400;
+  --z-overlay: 1000;
+  --z-modal: 2000;
+  --z-floating: 3000;
+  --z-toast: 8000;
+  --z-tour: 9000;
+  --ui-drag-handle-size: 44px;
+  --ui-resize-hit: 20px;
+}
+
+@media (hover: hover) {
+  .hv-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .liquid-hover:hover {
+    background: linear-gradient(135deg, #5e5e5e 0%, #1a1c1c 100%);
+  }
+}
+
+.tap-target {
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+}
+
+.tap-target-comfortable {
+  min-width: var(--touch-target-comfortable);
+  min-height: var(--touch-target-comfortable);
+}
+
+/* Global touch polish */
+button,
+[role="button"],
+a,
+select,
+input[type="checkbox"],
+input[type="radio"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Unified overlay / dialog system ───────────────────────────── */
+
+.ui-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ui-overlay.is-modal-layer {
+  z-index: var(--z-modal);
+}
+
+.ui-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: min(92vh, 900px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+}
+
+.ui-dialog.is-wide {
+  max-width: 800px;
+}
+
+.ui-dialog.is-fullscreen-mobile {
+  max-height: none;
+}
+
+@media (max-width: 768px) {
+  .ui-overlay:not(.ui-overlay--sheet) {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .ui-dialog.is-fullscreen-mobile {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+}
+
+.ui-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+}
+
+.ui-dialog-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 20px;
+  min-height: 0;
+}
+
+.ui-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 16px 20px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+}
+
+.ui-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  border: none;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.05);
+  color: #444748;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ui-scale-in keyframes → styles/motion.css */
+
+/* Draggable modal shell (settings, floating dialogs) */
+.ui-draggable-shell {
+  touch-action: none;
+}
+
+.ui-modal-drag-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ui-drag-handle-size);
+  padding: 8px 16px;
+  cursor: grab;
+  user-select: none;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.02);
+  touch-action: none;
+}
+
+.ui-modal-drag-bar:active {
+  cursor: grabbing;
+}
+
+.ui-modal-drag-bar::before {
+  content: '';
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+body.layout-stacked .ui-modal-drag-bar,
+body.layout-touch .settings-modal-drag-bar {
+  display: none;
+}
+
+/* ── Drag & resize handles (touch-safe hit areas) ──────────────── */
+
+.ui-drag-handle,
+.forge-panel-drag-handle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: var(--ui-drag-handle-size);
+  min-height: var(--ui-drag-handle-size);
+  padding: 10px;
+  border-radius: 12px;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  z-index: 12;
+}
+
+.ui-drag-handle:active,
+.forge-panel-drag-handle:active {
+  cursor: grabbing;
+}
+
+.ui-resize-handle,
+.forge-panel-resize-handle {
+  position: absolute;
+  z-index: 11;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.forge-panel-resize-handle {
+  top: 0;
+  bottom: 0;
+  width: var(--ui-resize-hit);
+  cursor: col-resize;
+}
+
+.forge-home-root.is-stacked .forge-panel-resize-handle {
+  display: none !important;
+}
+
+/* Stacked: show drag handles for panel reorder (vertical) */
+.forge-home-root.is-stacked .forge-panel-drag-handle {
+  display: flex !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  margin: 0 auto 4px;
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px dashed rgba(0, 0, 0, 0.08);
+}
+
+.ui-resize-handle--col,
+.result-resize-handle {
+  width: var(--ui-resize-hit);
+  min-width: var(--ui-resize-hit);
+  cursor: col-resize;
+  align-self: stretch;
+  position: relative;
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+.ui-resize-handle--col::after,
+.result-resize-handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 4px;
+  height: 48px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.12);
+  transition: background 0.15s;
+}
+
+.ui-resize-handle--col.is-active::after,
+.result-resize-handle.is-resizing::after {
+  background: #ff4400;
+}
+
+/* macOS-style window controls — visual dot + 44px tap target */
+.ui-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ui-window-control {
+  position: relative;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ui-window-control::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.ui-window-control--close::before {
+  background: #ff5f56;
+  border-color: #e0443e;
+}
+
+.ui-window-control--minimize::before {
+  background: #ffbd2e;
+  border-color: #dea123;
+}
+
+.ui-window-control--dock::before {
+  background: #27c93f;
+  border-color: #1aab29;
+}
+
+/* Floating progress — clear bottom nav */
+.floating-progress-widget {
+  position: fixed;
+  right: 16px;
+  z-index: var(--z-toast);
+  min-width: 260px;
+  min-height: var(--touch-target-min);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.layout-touch .floating-progress-widget,
+body.layout-stacked .floating-progress-widget {
+  bottom: calc(var(--workspace-bottom-nav-h) + var(--safe-bottom) + 12px) !important;
+}
+
+body:not(.layout-touch):not(.layout-stacked) .floating-progress-widget {
+  bottom: 24px;
+}
+
+/* ── Result view (touch) ───────────────────────────────────────── */
+
+.result-view-root {
+  font-family: var(--font-body-md, Inter, sans-serif);
+  background: #fcf9f8;
+  height: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body.layout-stacked .result-view-root,
+body.layout-touch .result-view-root {
+  height: auto;
+  min-height: calc(100dvh - var(--workspace-bottom-nav-h) - var(--safe-bottom));
+  overflow: visible;
+}
+
+.result-view-columns {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  min-height: 0;
+}
+
+body.layout-stacked .result-view-columns,
+body.layout-touch .result-view-columns {
+  flex-direction: column !important;
+  overflow: visible !important;
+  height: auto !important;
+}
+
+.result-view-sidebar {
+  overflow: hidden;
+}
+
+.result-view-editor-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+body.layout-stacked .result-view-sidebar,
+body.layout-touch .result-view-sidebar,
+body.layout-stacked .result-view-editor-panel,
+body.layout-touch .result-view-editor-panel {
+  overflow: visible;
+}
+
+body.layout-stacked .result-view-columns > div,
+body.layout-touch .result-view-columns > div {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 200px;
+}
+
+.result-editor-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.result-editor-actions .product-btn--primary {
+  background: var(--product-success, #34a853);
+  border-color: var(--product-success, #34a853);
+  color: #fff;
+}
+
+.result-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--product-outline-variant, #cac4d0);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.result-tab-close:hover {
+  color: var(--product-error, #ea4335);
+}
+
+body.layout-stacked .result-tab-close,
+body.layout-touch .result-tab-close {
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+}
+
+body.layout-stacked .result-resize-handle,
+body.layout-touch .result-resize-handle {
+  display: none !important;
+}
+
+/* History view bottom padding */
+.history-view-root {
+  padding-bottom: calc(var(--workspace-bottom-nav-h) + var(--safe-bottom) + 24px);
+}
+
+/* Merge preview — stack columns on narrow */
+.merge-preview-columns {
+  display: flex;
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+
+@media (max-width: 768px), (pointer: coarse) and (max-width: 1024px) {
+  .merge-preview-columns {
+    flex-direction: column;
+  }
+
+  .merge-preview-columns > div {
+    width: 100% !important;
+    min-height: 180px;
+  }
+}
+
+/* Settings sidebar tabs — touch targets */
+.settings-modal-sidebar .settings-tab-btn {
+  min-height: var(--touch-target-min);
+  padding: 12px 14px !important;
+}
+
+/* Entity graph — touch drag */
+.entity-graph-svg {
+  touch-action: none;
+  user-select: none;
+}
+
+.entity-graph-node {
+  cursor: grab;
+  touch-action: none;
+}
+
+.entity-graph-node.is-dragging {
+  cursor: grabbing;
+}
+
+/* Floating panel drag header */
+.floating-header {
+  cursor: grab;
+  touch-action: none;
+  min-height: var(--ui-drag-handle-size);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.floating-header:active {
+  cursor: grabbing;
+}
+
+.floating-panel-root {
+  z-index: var(--z-floating) !important;
+  touch-action: none;
+}
+
+.floating-panel-root.is-dragging {
+  touch-action: none;
+}
+
+/* ── Workspace shell (AIContextForge) ──────────────────────────── */
+
+.workspace-shell {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.workspace-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  position: relative;
+  background: var(--color-background, #fcf9f8);
+}
+
+.workspace-view-router {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Stacked / touch layouts — scrollable main, visible directives */
+.workspace-shell.is-stacked,
+.workspace-shell.has-bottom-nav,
+body.layout-stacked .workspace-shell {
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.workspace-shell.is-stacked .workspace-sidebar-desktop,
+.workspace-shell.has-bottom-nav .workspace-sidebar-desktop,
+body.layout-stacked .workspace-sidebar-desktop {
+  display: none !important;
+}
+
+.workspace-main.is-stacked,
+body.layout-stacked .workspace-main {
+  height: auto;
+  min-height: calc(100dvh - var(--workspace-bottom-nav-h) - var(--safe-bottom));
+  overflow: visible;
+  padding-bottom: calc(var(--workspace-bottom-nav-h) + var(--safe-bottom) + 8px);
+}
+
+.workspace-view-router.is-stacked,
+body.layout-stacked .workspace-view-router {
+  flex: none;
+  overflow: visible;
+  min-height: 0;
+}
+
+@media (max-width: 1024px), (max-width: 1280px) and (orientation: portrait) {
+  .workspace-shell {
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .workspace-shell .workspace-sidebar-desktop {
+    display: none !important;
+  }
+
+  .workspace-main {
+    height: auto;
+    min-height: calc(100dvh - var(--workspace-bottom-nav-h) - var(--safe-bottom));
+    overflow: visible;
+    padding-bottom: calc(var(--workspace-bottom-nav-h) + var(--safe-bottom) + 8px);
+  }
+}
+
+/* Touch tablets in landscape (>1024px) — coarse pointer */
+@media (pointer: coarse), (hover: none) {
+  .workspace-shell.has-bottom-nav,
+  body.layout-touch .workspace-shell {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  body.layout-touch .workspace-sidebar-desktop {
+    display: none !important;
+  }
+
+  body.layout-touch .workspace-main {
+    height: auto;
+    min-height: calc(100dvh - var(--workspace-bottom-nav-h) - var(--safe-bottom));
+    overflow: visible;
+    padding-bottom: calc(var(--workspace-bottom-nav-h) + var(--safe-bottom) + 8px);
+  }
+
+  body.layout-touch .workspace-view-router {
+    overflow: visible;
+  }
+}
+
+/* Bottom navigation (touch) */
+.workspace-bottom-nav {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 200;
+  padding-bottom: var(--safe-bottom);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.06);
+}
+
+@media (max-width: 1024px), (max-width: 1280px) and (orientation: portrait) {
+  .workspace-bottom-nav {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    min-height: var(--workspace-bottom-nav-h);
+  }
+}
+
+/* Show bottom nav for touch tablets wider than 1024px */
+body.layout-touch .workspace-bottom-nav,
+.workspace-shell.has-bottom-nav .workspace-bottom-nav {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  min-height: var(--workspace-bottom-nav-h);
+}
+
+.workspace-bottom-nav button,
+.workspace-bottom-nav a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--touch-target-min);
+  padding: 6px 4px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-body-md, Inter, sans-serif);
+  font-size: var(--product-text-xs);
+  font-weight: 600;
+  color: #444748;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.workspace-bottom-nav button.is-active {
+  color: #ff4400;
+}
+
+.workspace-bottom-nav button:disabled {
+  opacity: 0.35;
+}
+
+/* Pinned sidebar on touch-capable wide screens */
+.workspace-sidebar-desktop.is-touch-pinned {
+  width: var(--sidebar-expanded) !important;
+  min-width: var(--sidebar-expanded) !important;
+}
+
+.workspace-sidebar-desktop.is-expanded .workspace-sidebar-nav-item {
+  min-height: var(--touch-target-min);
+}
+
+/* ── Forge home (HomeView) ───────────────────────────────────────── */
+
+.forge-home-root.is-stacked,
+.forge-home-root.is-compact {
+  height: auto !important;
+  min-height: 100% !important;
+  overflow: visible !important;
+  flex-direction: column !important;
+  padding: 12px !important;
+}
+
+.forge-home-root.is-stacked .forge-editorial-layout,
+.forge-home-root.is-compact .forge-editorial-layout {
+  flex-direction: column !important;
+  overflow: visible !important;
+  flex: none !important;
+}
+
+.forge-home-root.is-stacked .forge-panel-list,
+.forge-home-root.is-compact .forge-panel-list {
+  flex-direction: column !important;
+  height: auto !important;
+}
+
+.forge-home-root.is-stacked .forge-panel-item,
+.forge-home-root.is-compact .forge-panel-item {
+  min-width: 0 !important;
+  flex-shrink: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0;
+}
+
+.forge-home-root.is-phone .forge-panel-item {
+  margin-bottom: 4px;
+}
+
+.forge-home-root.is-stacked .forge-panel-resize-handle,
+.forge-home-root.is-compact .forge-panel-resize-handle {
+  display: none !important;
+}
+
+/* Drag handles remain visible on stacked — see .ui-drag-handle rules above */
+
+/* Directives — always visible on touch/stacked */
+.forge-home-root.is-stacked .forge-directives-section {
+  flex: none !important;
+}
+
+.forge-home-root.is-stacked .forge-directives-textarea {
+  min-height: min(36vh, 320px) !important;
+  flex: none !important;
+  font-size: 16px !important; /* prevents iOS zoom-on-focus */
+}
+
+.forge-home-root.is-phone .forge-directives-textarea {
+  min-height: min(42vh, 360px) !important;
+}
+
+.forge-home-root.is-stacked .orange-scroll {
+  flex: none !important;
+  overflow-y: visible !important;
+}
+
+/* Widescreen desktop — more breathing room */
+.forge-home-root.is-widescreen .forge-editorial-layout {
+  gap: 24px;
+}
+
+.forge-home-root.is-widescreen .forge-panel-item {
+  min-width: 340px;
+}
+
+/* ── Settings modal ────────────────────────────────────────────── */
+
+.settings-modal-overlay {
+  padding: 16px;
+  padding-top: calc(16px + var(--safe-top));
+  padding-bottom: calc(16px + var(--safe-bottom));
+  z-index: var(--z-modal);
+}
+
+.settings-modal-panel {
+  width: 96%;
+  max-width: 1400px;
+  height: 92%;
+  max-height: 900px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.settings-modal-panel.is-dragging {
+  transition: none;
+  user-select: none;
+}
+
+.settings-modal-body-row {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.settings-modal-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 40px 48px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .settings-modal-overlay {
+    padding: 0;
+    align-items: stretch !important;
+  }
+
+  .settings-modal-panel {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    flex-direction: column !important;
+  }
+
+  .settings-modal-sidebar {
+    width: 100% !important;
+    max-height: 38vh;
+    border-right: none !important;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 12px !important;
+    flex-shrink: 0;
+  }
+
+  .settings-modal-content {
+    padding: 16px !important;
+    padding-top: calc(56px + var(--safe-top)) !important;
+    padding-bottom: calc(24px + var(--safe-bottom)) !important;
+  }
+
+  .settings-modal-close {
+    top: 12px !important;
+    right: 12px !important;
+    min-width: var(--touch-target-min) !important;
+    min-height: var(--touch-target-min) !important;
+  }
+}
+
+/* ── Documentation ─────────────────────────────────────────────── */
+
+.docs-root header {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: calc(14px + var(--safe-top));
+}
+
+.docs-header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.docs-layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.docs-section-rail {
+  width: 72px;
+  flex-shrink: 0;
+}
+
+.docs-article-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+}
+
+.docs-toc-rail {
+  width: 200px;
+  flex-shrink: 0;
+}
+
+.docs-nav-backdrop {
+  display: none;
+}
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .docs-layout {
+    position: relative;
+  }
+
+  .docs-root:not(.docs-nav-open) .docs-section-rail,
+  .docs-root:not(.docs-nav-open) .docs-article-sidebar {
+    display: none !important;
+  }
+
+  .docs-section-rail,
+  .docs-article-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 160;
+    transform: translateX(-110%);
+    transition: transform 0.25s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+  }
+
+  .docs-section-rail {
+    left: 0;
+    width: 72px;
+  }
+
+  .docs-article-sidebar {
+    left: 72px;
+    width: min(280px, calc(100vw - 72px));
+  }
+
+  .docs-root.docs-nav-open .docs-section-rail,
+  .docs-root.docs-nav-open .docs-article-sidebar {
+    transform: translateX(0);
+  }
+
+  .docs-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: rgba(0, 0, 0, 0.35);
+    border: none;
+    cursor: pointer;
+  }
+
+  .docs-root:not(.docs-nav-open) .docs-nav-backdrop {
+    display: none;
+  }
+
+  .docs-toc-rail {
+    display: none;
+  }
+
+  .docs-main-article {
+    padding: 16px !important;
+    width: 100%;
+  }
+
+  .docs-menu-btn {
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+  }
+}
+
+/* ── Floating panels (Learning Center) ───────────────────────────── */
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .floating-panel-root {
+    width: calc(100vw - 24px) !important;
+    max-width: 100% !important;
+    left: 12px !important;
+    right: 12px !important;
+  }
+}
+
+
+.landing-mobile-menu-btn {
+  display: none;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-museum-gray);
+  border-radius: 8px;
+  background: var(--color-surface-container-lowest);
+  cursor: pointer;
+}
+
+.landing-mobile-drawer {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .landing-nav-links-desktop {
+    display: none !important;
+  }
+
+  .landing-mobile-menu-btn {
+    display: flex;
+  }
+
+  .landing-mobile-drawer.is-open {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: fixed;
+    top: calc(56px + var(--safe-top));
+    left: 0;
+    right: 0;
+    z-index: 60;
+    padding: 12px var(--spacing-margin-page);
+    background: rgba(252, 249, 248, 0.98);
+    border-bottom: 1px solid var(--color-museum-gray);
+    backdrop-filter: blur(12px);
+  }
+
+  .landing-mobile-drawer a {
+    min-height: var(--touch-target-min);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-secondary);
+    text-decoration: none;
+  }
+}

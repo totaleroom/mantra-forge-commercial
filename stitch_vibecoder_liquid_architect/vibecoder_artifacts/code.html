@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vibecoder - Artifact Gallery</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Load required fonts to match Tailwind config -->
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Geist:wght@100..900&amp;family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "inverse-primary": "#ffb59f",
+                        "on-secondary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "surface-container-lowest": "#ffffff",
+                        "on-secondary-fixed-variant": "#474747",
+                        "inverse-on-surface": "#f0f1f1",
+                        "on-tertiary-fixed-variant": "#464747",
+                        "secondary": "#5e5e5e",
+                        "on-surface-variant": "#5c4038",
+                        "secondary-container": "#e2e2e2",
+                        "error-container": "#ffdad6",
+                        "liquid-chrome": "#E2E2E2",
+                        "outline": "#907066",
+                        "tertiary-fixed-dim": "#c7c6c6",
+                        "on-tertiary-container": "#fefcfc",
+                        "on-secondary-fixed": "#1b1b1b",
+                        "primary-container": "#d63d00",
+                        "ambient-glow": "rgba(255, 81, 18, 0.15)",
+                        "on-background": "#1a1c1c",
+                        "surface-tint": "#af3100",
+                        "background": "#f9f9f9",
+                        "primary": "#ab2f00",
+                        "error": "#ba1a1a",
+                        "secondary-fixed": "#e2e2e2",
+                        "on-secondary-container": "#646464",
+                        "surface-variant": "#e2e2e2",
+                        "outline-variant": "#e5beb3",
+                        "primary-fixed-dim": "#ffb59f",
+                        "tertiary-container": "#747474",
+                        "on-surface": "#1a1c1c",
+                        "primary-fixed": "#ffdbd1",
+                        "secondary-fixed-dim": "#c6c6c6",
+                        "on-primary-fixed": "#3a0a00",
+                        "surface-container-highest": "#e2e2e2",
+                        "surface-container": "#eeeeee",
+                        "on-primary": "#ffffff",
+                        "on-tertiary": "#ffffff",
+                        "surface-container-low": "#f3f3f4",
+                        "on-error": "#ffffff",
+                        "on-primary-fixed-variant": "#862300",
+                        "surface": "#f9f9f9",
+                        "on-primary-container": "#fffbff",
+                        "tertiary": "#5c5c5c",
+                        "museum-gray": "#F5F5F5",
+                        "surface-container-high": "#e8e8e8",
+                        "surface-dim": "#dadada",
+                        "surface-bright": "#f9f9f9",
+                        "tertiary-fixed": "#e3e2e2",
+                        "on-tertiary-fixed": "#1b1c1c",
+                        "inverse-surface": "#2f3131"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "element-gap": "24px",
+                        "gutter-grid": "32px",
+                        "container-max": "1440px",
+                        "margin-page": "5vw",
+                        "section-gap": "160px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["EB Garamond", "serif"],
+                        "body-md": ["Geist", "sans-serif"],
+                        "headline-lg": ["EB Garamond", "serif"],
+                        "display-xl": ["EB Garamond", "serif"],
+                        "mono-code": ["JetBrains Mono", "monospace"],
+                        "label-caps": ["JetBrains Mono", "monospace"],
+                        "body-sm": ["Geist", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+                        "display-xl": ["80px", { "lineHeight": "88px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+                        "mono-code": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .museum-grid {
+            background-size: 32px 32px;
+            background-image:
+                linear-gradient(to right, #F5F5F5 1px, transparent 1px),
+                linear-gradient(to bottom, #F5F5F5 1px, transparent 1px);
+        }
+        .liquid-hover {
+            background: linear-gradient(135deg, #1a1c1c 0%, #1a1c1c 100%);
+            transition: all 0.4s ease;
+        }
+        .liquid-hover:hover {
+            background: linear-gradient(135deg, #5e5e5e 0%, #1a1c1c 100%);
+        }
+        /* Custom scrollbar for horizontal scrolling area */
+        .artifact-scroll::-webkit-scrollbar {
+            height: 4px;
+        }
+        .artifact-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .artifact-scroll::-webkit-scrollbar-thumb {
+            background: #E2E2E2;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen flex selection:bg-primary-container selection:text-on-primary-container">
+<!-- Desktop Side Navigation (from JSON) -->
+<nav class="hidden md:flex flex-col fixed left-0 top-0 h-screen w-72 bg-surface border-r border-museum-gray py-10 px-8 gap-element-gap z-50">
+<div class="mb-8">
+<h1 class="font-headline-lg text-headline-lg text-primary tracking-tighter">Vibecoder</h1>
+<p class="font-label-caps text-label-caps text-secondary mt-1 opacity-70">v2.026.0</p>
+</div>
+<div class="flex-1 flex flex-col gap-2">
+<a class="flex items-center gap-4 px-4 py-3 rounded-xl font-label-caps text-label-caps text-on-secondary-fixed-variant hover:bg-museum-gray transition-all duration-500" href="#">
+<span class="material-symbols-outlined">token</span>
+                The Forge
+            </a>
+<a class="flex items-center gap-4 px-4 py-3 rounded-xl font-label-caps text-label-caps text-primary bg-ambient-glow shadow-[0_0_15px_rgba(255,81,18,0.2)]" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">museum</span>
+                Artifacts
+            </a>
+<a class="flex items-center gap-4 px-4 py-3 rounded-xl font-label-caps text-label-caps text-on-secondary-fixed-variant hover:bg-museum-gray transition-all duration-500" href="#">
+<span class="material-symbols-outlined">confirmation_number</span>
+                The Ticket
+            </a>
+</div>
+<button class="liquid-hover text-on-primary w-full py-4 rounded-lg font-mono-code text-mono-code mb-8 flex justify-center items-center gap-2 group">
+<span class="material-symbols-outlined text-[18px] group-hover:rotate-90 transition-transform duration-300">add</span>
+            New Artifact
+        </button>
+<div class="flex flex-col gap-2 pt-8 border-t border-museum-gray">
+<a class="flex items-center gap-4 px-4 py-2 font-label-caps text-label-caps text-secondary hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+                Settings
+            </a>
+<a class="flex items-center gap-4 px-4 py-2 font-label-caps text-label-caps text-secondary hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-[18px]">help_outline</span>
+                Support
+            </a>
+</div>
+</nav>
+<!-- Mobile Top Navigation (from JSON adaptation) -->
+<nav class="md:hidden flex justify-between items-center w-full px-[5vw] py-6 fixed top-0 left-0 bg-surface/80 backdrop-blur-xl border-b border-museum-gray shadow-[0_0_40px_rgba(255,81,18,0.05)] z-50">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile tracking-tighter text-primary">Vibecoder</h1>
+<div class="flex items-center gap-4 text-primary">
+<span class="material-symbols-outlined hover:text-inverse-primary transition-colors duration-500 cursor-pointer">notifications</span>
+<span class="material-symbols-outlined hover:text-inverse-primary transition-colors duration-500 cursor-pointer">menu</span>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 md:ml-72 min-w-0 pt-24 md:pt-0 pb-[160px] relative">
+<!-- Subtle Background Grid -->
+<div class="absolute inset-0 museum-grid pointer-events-none opacity-50 z-0" style="mask-image: linear-gradient(to bottom, black 0%, transparent 80%); -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 80%);"></div>
+<div class="px-[5vw] pt-12 md:pt-24 max-w-container-max mx-auto relative z-10">
+<!-- Hero Section -->
+<header class="mb-[120px] max-w-3xl">
+<div class="inline-flex items-center gap-3 bg-museum-gray rounded-full px-4 py-1.5 mb-8 border border-surface-dim">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span class="font-label-caps text-label-caps text-secondary">Exhibition 01</span>
+</div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile md:font-display-xl md:text-display-xl text-on-surface mb-6">
+                    Artifact Gallery
+                </h1>
+<p class="font-body-md text-body-md text-tertiary max-w-lg">
+                    Your technical legacy, curated. A high-fidelity showcase of generated context packs, refined schemas, and core architectural patterns.
+                </p>
+</header>
+<!-- Gallery Section: Refined Patterns -->
+<section class="mb-section-gap">
+<div class="flex items-center justify-between mb-12">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Refined Patterns</h2>
+<span class="material-symbols-outlined text-secondary opacity-50">auto_awesome</span>
+</div>
+<!-- Horizontal Scroll / Bento Grid -->
+<div class="flex overflow-x-auto gap-element-gap pb-8 artifact-scroll snap-x md:grid md:grid-cols-2 xl:grid-cols-3 md:overflow-visible md:pb-0">
+<!-- Artifact Card 1: Context Pack -->
+<article class="snap-center shrink-0 w-[85vw] md:w-auto xl:col-span-2 rounded-[24px] border border-museum-gray bg-surface-container-lowest backdrop-blur-xl p-8 relative group overflow-hidden flex flex-col h-[400px]">
+<!-- Hover Glow -->
+<div class="absolute -inset-4 bg-ambient-glow opacity-0 group-hover:opacity-100 blur-2xl transition-opacity duration-700 pointer-events-none rounded-[32px]"></div>
+<div class="relative z-10 flex justify-between items-start mb-auto">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">data_object</span>
+<span class="font-label-caps text-label-caps text-secondary">Context Pack</span>
+</div>
+<button class="w-8 h-8 rounded-full border border-museum-gray flex items-center justify-center text-secondary hover:bg-liquid-chrome hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[16px]">open_in_new</span>
+</button>
+</div>
+<div class="relative z-10 mt-6">
+<h3 class="font-headline-lg text-headline-lg text-on-surface mb-4">AI_CONTEXT.md</h3>
+<div class="bg-background border border-museum-gray rounded-xl p-5 overflow-hidden">
+<pre class="font-mono-code text-mono-code text-secondary text-sm leading-relaxed whitespace-pre-wrap select-all"><code><span class="text-primary"># Core Context Definition</span>
+<span class="text-tertiary">// Initializing foundational parameters</span>
+export const systemState = {
+  status: <span class="text-on-surface">'Optimal'</span>,
+  architecture: <span class="text-on-surface">'Event-Driven'</span>,
+  modules: [<span class="text-on-surface">'Auth', 'DB_Core', 'Cache'</span>]
+};</code></pre>
+</div>
+</div>
+</article>
+<!-- Artifact Card 2: SQLite Schema -->
+<article class="snap-center shrink-0 w-[85vw] md:w-auto rounded-[24px] border border-museum-gray bg-surface-container-lowest backdrop-blur-xl p-8 relative group overflow-hidden flex flex-col h-[400px]">
+<div class="absolute -inset-4 bg-ambient-glow opacity-0 group-hover:opacity-100 blur-2xl transition-opacity duration-700 pointer-events-none rounded-[32px]"></div>
+<div class="relative z-10 flex justify-between items-start mb-auto">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary">database</span>
+<span class="font-label-caps text-label-caps text-secondary">Data Layer</span>
+</div>
+</div>
+<div class="relative z-10 mt-6">
+<h3 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-4">schema.ts</h3>
+<div class="bg-background border border-museum-gray rounded-xl p-5 overflow-hidden h-32 relative">
+<div class="absolute inset-0 bg-gradient-to-b from-transparent to-background z-20 pointer-events-none"></div>
+<pre class="font-mono-code text-mono-code text-secondary text-sm leading-relaxed whitespace-pre-wrap relative z-10"><code><span class="text-primary">CREATE TABLE</span> users (
+  id <span class="text-on-surface">UUID</span> PRIMARY KEY,
+  email <span class="text-on-surface">VARCHAR(255)</span> UNIQUE,
+  created_at <span class="text-on-surface">TIMESTAMP</span>
+);</code></pre>
+</div>
+</div>
+</article>
+</div>
+</section>
+</div>
+</main>
+</body></html>

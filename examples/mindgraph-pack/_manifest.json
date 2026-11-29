@@ -1,0 +1,613 @@
+{
+  "projectName": "MindGraph",
+  "oneLiner": "ADHD-friendly note-taking app for users with fragmented thinking — captures quick notes and uses semantic + conceptual graph search to recall memories and surface forgotten connections.",
+  "mode": "app",
+  "stackSummary": [
+    {
+      "layer": "Frontend",
+      "choice": "React + Vite",
+      "reason": "UI layer"
+    },
+    {
+      "layer": "API",
+      "choice": "REST",
+      "reason": "Client ↔ server contract"
+    },
+    {
+      "layer": "Backend",
+      "choice": "Hono",
+      "reason": "Business logic"
+    },
+    {
+      "layer": "Database",
+      "choice": "PostgreSQL + Prisma",
+      "reason": "Data model (synced with schema.md)"
+    },
+    {
+      "layer": "Auth",
+      "choice": "Better Auth",
+      "reason": "Security & sessions"
+    },
+    {
+      "layer": "Deploy",
+      "choice": "Render",
+      "reason": "Commercial launch path"
+    }
+  ],
+  "tags": {
+    "scale": [
+      "< 100 users"
+    ],
+    "appType": [
+      "SaaS"
+    ],
+    "money": [
+      "Freemium"
+    ],
+    "targetIde": [
+      "All IDEs"
+    ],
+    "database": [
+      "PostgreSQL",
+      "Prisma"
+    ],
+    "backend": [
+      "Hono"
+    ],
+    "deployment": [
+      "Render"
+    ],
+    "auth": [
+      "Better Auth"
+    ],
+    "aiFrame": [
+      "Direct API Call"
+    ],
+    "caching": [
+      "None"
+    ],
+    "apiProto": "REST API",
+    "stateMgmt": "Zustand",
+    "frontend": [
+      "React + Vite"
+    ],
+    "uiLibrary": [
+      "Shadcn/UI",
+      "Framer Motion"
+    ],
+    "formValid": [
+      "Zod",
+      "React Hook Form"
+    ],
+    "tooling": [
+      "ESLint + Prettier"
+    ],
+    "_stackSummary": [
+      {
+        "layer": "Frontend",
+        "choice": "React + Vite",
+        "reason": "UI layer"
+      },
+      {
+        "layer": "API",
+        "choice": "REST",
+        "reason": "Client ↔ server contract"
+      },
+      {
+        "layer": "Backend",
+        "choice": "Hono",
+        "reason": "Business logic"
+      },
+      {
+        "layer": "Database",
+        "choice": "PostgreSQL + Prisma",
+        "reason": "Data model (synced with schema.md)"
+      },
+      {
+        "layer": "Auth",
+        "choice": "Better Auth",
+        "reason": "Security & sessions"
+      },
+      {
+        "layer": "Deploy",
+        "choice": "Render",
+        "reason": "Commercial launch path"
+      }
+    ]
+  },
+  "meta": {
+    "projectName": "MindGraph",
+    "oneLiner": "ADHD-friendly note-taking app for users with fragmented thinking — captures quick notes and uses semantic + conceptual graph search to recall memories and surface forgotten connections.",
+    "appType": "SaaS",
+    "isMultiTenant": true,
+    "isAgent": false,
+    "techStack": {
+      "framework": "React + Vite",
+      "language": "TypeScript",
+      "database": "PostgreSQL + Prisma + pgvector",
+      "auth": "Better Auth (email/password + passkeys)",
+      "hosting": "Render (web service + managed Postgres)",
+      "backend": "Hono",
+      "apiProto": "REST API",
+      "stateMgmt": "Zustand",
+      "caching": "None (rely on Postgres + connection pooler)",
+      "uiLibrary": "Shadcn/UI + Framer Motion",
+      "formValidation": "Zod + React Hook Form",
+      "tooling": "ESLint + Prettier + Vitest",
+      "cooperativeEngine": "Architect+SRE+Security+QA"
+    },
+    "entities": [
+      {
+        "name": "User",
+        "description": "The account holder. Each user owns a private memory graph; ADHD-friendly preferences are stored on the user.",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": true,
+            "description": "Cuid primary key",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "email",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": true,
+            "description": "Login email",
+            "validationRules": "z.string().email()"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "isRequired": false,
+            "isUnique": false,
+            "description": "Display name",
+            "validationRules": "z.string().min(1).max(80).optional()"
+          },
+          {
+            "name": "focusModeEnabled",
+            "type": "boolean",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Whether calm/low-noise UX is on",
+            "validationRules": "z.boolean().default(true)"
+          },
+          {
+            "name": "dailyRecallHour",
+            "type": "number",
+            "isRequired": false,
+            "isUnique": false,
+            "description": "Local hour (0-23) for daily resurface nudge",
+            "validationRules": "z.number().int().min(0).max(23).optional()"
+          },
+          {
+            "name": "createdAt",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Account creation timestamp",
+            "validationRules": "z.coerce.date()"
+          },
+          {
+            "name": "updatedAt",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Last profile update",
+            "validationRules": "z.coerce.date()"
+          }
+        ]
+      },
+      {
+        "name": "Note",
+        "description": "A single captured thought. Source can be text, voice (transcribed), or image (OCR + caption). Each note belongs to one user and is embedded for semantic search.",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": true,
+            "description": "Cuid primary key",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "userId",
+            "type": "relation",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Owner (User.id) — multi-tenant boundary",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "body",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Note content (text). For voice notes, this is the Whisper transcript.",
+            "validationRules": "z.string().min(1).max(8000)"
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Capture channel: 'text' | 'voice' | 'image'",
+            "validationRules": "z.enum(['text','voice','image'])"
+          },
+          {
+            "name": "capturedAt",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "When the user captured the note (may differ from createdAt for mobile offline)",
+            "validationRules": "z.coerce.date()"
+          },
+          {
+            "name": "isPinned",
+            "type": "boolean",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "User-pinned notes bypass daily recall prioritization",
+            "validationRules": "z.boolean().default(false)"
+          },
+          {
+            "name": "isArchived",
+            "type": "boolean",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Soft archive — excluded from default recall but still searchable",
+            "validationRules": "z.boolean().default(false)"
+          },
+          {
+            "name": "createdAt",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Row creation timestamp",
+            "validationRules": "z.coerce.date()"
+          },
+          {
+            "name": "updatedAt",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Last edit timestamp",
+            "validationRules": "z.coerce.date()"
+          }
+        ]
+      },
+      {
+        "name": "Concept",
+        "description": "A distinct concept extracted from notes (e.g. 'react state', 'admin dashboard idea'). Concepts are the nodes of the user's knowledge graph. Auto-extracted by GPT-4o-mini, user-editable.",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": true,
+            "description": "Cuid primary key",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "userId",
+            "type": "relation",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Owner — concepts are per-user",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Human-readable concept label",
+            "validationRules": "z.string().min(1).max(80)"
+          },
+          {
+            "name": "slug",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Stable slug, unique per user",
+            "validationRules": "z.string().min(1).max(80).regex(/^[a-z0-9-]+$/)"
+          },
+          {
+            "name": "color",
+            "type": "string",
+            "isRequired": false,
+            "isUnique": false,
+            "description": "Optional hex color for graph viz",
+            "validationRules": "z.string().regex(/^#?[0-9a-fA-F]{6}$/).optional()"
+          },
+          {
+            "name": "createdAt",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "First time this concept appeared",
+            "validationRules": "z.coerce.date()"
+          }
+        ]
+      },
+      {
+        "name": "ConceptLink",
+        "description": "An edge between two concepts — the conceptual graph. Weight reflects co-occurrence strength. Direction is symmetric (undirected graph stored as bidirectional edges).",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": true,
+            "description": "Cuid primary key",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "userId",
+            "type": "relation",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Owner — links are per-user",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "conceptAId",
+            "type": "relation",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "First concept (Concept.id)",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "conceptBId",
+            "type": "relation",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Second concept (Concept.id)",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "weight",
+            "type": "number",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Co-occurrence strength (0..1)",
+            "validationRules": "z.number().min(0).max(1)"
+          },
+          {
+            "name": "createdAt",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "First co-occurrence",
+            "validationRules": "z.coerce.date()"
+          },
+          {
+            "name": "updatedAt",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Last weight refresh",
+            "validationRules": "z.coerce.date()"
+          }
+        ]
+      },
+      {
+        "name": "Embedding",
+        "description": "Vector embedding of a Note for semantic search. Stored in pgvector. One row per note (regenerated when note body changes).",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": true,
+            "description": "Cuid primary key",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "noteId",
+            "type": "relation",
+            "isRequired": true,
+            "isUnique": true,
+            "description": "Owning note (1:1)",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "userId",
+            "type": "relation",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Owner — multi-tenant filter for vector search",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "model",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Embedding model id (e.g. 'text-embedding-3-large')",
+            "validationRules": "z.string().min(1).max(80)"
+          },
+          {
+            "name": "vector",
+            "type": "relation",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "pgvector column (3072-dim for text-embedding-3-large)",
+            "validationRules": "vector(3072) — pgvector extension"
+          },
+          {
+            "name": "createdAt",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Embedding timestamp",
+            "validationRules": "z.coerce.date()"
+          }
+        ]
+      },
+      {
+        "name": "RecallSession",
+        "description": "A daily memory recall session — a snapshot of notes proactively resurfaced for the user, plus engagement metrics (opened, dismissed, expanded).",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": true,
+            "description": "Cuid primary key",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "userId",
+            "type": "relation",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "Owner",
+            "validationRules": "z.string().cuid()"
+          },
+          {
+            "name": "sessionDate",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "The calendar day this session covers (stored as midnight UTC)",
+            "validationRules": "z.coerce.date()"
+          },
+          {
+            "name": "noteIds",
+            "type": "string",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "JSON array of resurfaced Note ids (5-10 notes per session)",
+            "validationRules": "z.string().refine(v => Array.isArray(JSON.parse(v)))"
+          },
+          {
+            "name": "openedCount",
+            "type": "number",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "How many notes the user opened",
+            "validationRules": "z.number().int().min(0).default(0)"
+          },
+          {
+            "name": "dismissedCount",
+            "type": "number",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "How many notes the user dismissed",
+            "validationRules": "z.number().int().min(0).default(0)"
+          },
+          {
+            "name": "createdAt",
+            "type": "datetime",
+            "isRequired": true,
+            "isUnique": false,
+            "description": "When the session was generated",
+            "validationRules": "z.coerce.date()"
+          }
+        ]
+      }
+    ],
+    "roles": [
+      "admin",
+      "member"
+    ],
+    "coreFeatures": [
+      "Zero-friction note capture (text / voice / image) with offline queue",
+      "AI memory recall — hybrid semantic (pgvector) + conceptual graph search",
+      "Auto-link related notes via concept extraction (GPT-4o-mini) + co-occurrence weighting",
+      "Daily memory recall session — proactive resurface based on recency, relatedness, and forgottenness",
+      "Interactive per-user graph visualization (concept clusters + note nodes)",
+      "ADHD-friendly UX — calm focus mode, gentle nudges, low-noise defaults"
+    ],
+    "externalIntegrations": [
+      "OpenAI text-embedding-3-large (note embeddings)",
+      "OpenAI GPT-4o-mini (concept extraction + recall ranking)",
+      "OpenAI Whisper (voice transcription)",
+      "Better Auth (email/password + WebAuthn passkeys)",
+      "Render (web service + managed Postgres + pgvector)"
+    ],
+    "pricingModel": "Freemium",
+    "keyFlows": [
+      "Authentication (sign-up / passkey enrollment / sign-in)",
+      "Note Capture (text/voice/image → transcribe → embed → concept-extract → store)",
+      "Memory Recall (query → pgvector top-K → graph-expand → rerank → return)",
+      "Daily Resurface (cron → per-user select forgotten notes → RecallSession → nudge)",
+      "Graph Visualization (load concepts + links → force-directed render)"
+    ],
+    "constraints": [
+      "Scale: < 100 users at launch — single Render web service + managed Postgres is sufficient; design horizontal-friendly but don't over-engineer",
+      "Security: Better Auth with HMAC-SHA256 signed session cookies; passkeys via WebAuthn; never log note bodies",
+      "Multi-tenancy: every Note/Concept/ConceptLink/Embedding/RecallSession query MUST filter by userId — workspace isolation is sacred",
+      "AI cost: embeddings are the dominant cost — only re-embed on body change; cache concept extraction per note",
+      "pgvector: enable extension, use ivfflat index, dimension 3072 for text-embedding-3-large",
+      "Privacy: note bodies are sensitive — encrypt at rest (pgcrypto) is a post-MVP consideration; for MVP, rely on Postgres at-rest encryption + per-user isolation",
+      "Deployment target: Render — bind 0.0.0.0:$PORT, ephemeral filesystem (no local writes), managed Postgres with pgvector add-on"
+    ],
+    "vpsSpec": "2vCPU/4GB (Render starter web service + 1GB managed Postgres)"
+  },
+  "generatedAt": "2026-06-30T04:00:24.657Z",
+  "fileCount": 55,
+  "files": [
+    ".agent/adr/001-initial-architecture.md",
+    ".agent/api/internal-conventions.md",
+    ".agent/api/security.md",
+    ".agent/architecture/data-flow.md",
+    ".agent/architecture/folder-structure.md",
+    ".agent/architecture/stack.md",
+    ".agent/build-order/00-bootstrap.md",
+    ".agent/build-order/01-database.md",
+    ".agent/build-order/02-backend.md",
+    ".agent/build-order/03-frontend.md",
+    ".agent/conventions/anti-patterns.md",
+    ".agent/conventions/code-style.md",
+    ".agent/data/schema.md",
+    ".agent/data/seed.md",
+    ".agent/design-system/tokens.md",
+    ".agent/domain/glossary.md",
+    "AGENT_HANDOFF.md",
+    ".agent/harness.ts",
+    ".agent/INDEX.md",
+    ".agent/infra/ci-cd.md",
+    ".agent/infra/deploy.md",
+    ".agent/infra/environment.md",
+    ".agent/mcp-server.ts",
+    ".agent/product/product-requirements.md",
+    ".agent/rag.ts",
+    ".agent/skills/session-orchestration.skill.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".clinerules",
+    ".cursorrules",
+    ".cursor/rules/mantra-project.mdc",
+    ".env.example",
+    "GEMINI.md",
+    ".generated-code/auth-client.ts",
+    ".generated-code/auth-handler.ts",
+    ".generated-code/auth.ts",
+    ".github/copilot-instructions.md",
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    "index.html",
+    "package.json",
+    "prisma/schema.prisma",
+    "scripts/sync-agent-context.py",
+    "server/index.ts",
+    "server/lib/prisma.ts",
+    "server/routes/resource.ts",
+    "src/App.tsx",
+    "src/lib/api.ts",
+    "src/main.tsx",
+    "src/pages/ResourceList.tsx",
+    "tailwind.config.js",
+    "tests/smoke.test.ts",
+    "tsconfig.json",
+    "vite.config.ts",
+    ".windsurfrules"
+  ],
+  "note": "Generated by Mantra Forge using Claude (Frontier model) as the LLM via LOCAL_AGENT_TAKEOVER bridge. 36 deterministic scaffold files + 17 Phase 2 LLM knowledge docs + 2 Phase 3 LLM context files. Idea: MindGraph ADHD note-taking app.",
+  "llmModel": "claude-frontier (cloud agent)",
+  "generationMethod": "LOCAL_AGENT_TAKEOVER file bridge — script: scripts/generate-mindgraph-pack.mjs"
+}

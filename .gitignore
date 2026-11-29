@@ -1,0 +1,61 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Sensitive environment variables
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases
+*.db
+*.db-journal
+prisma/dev.db
+prisma/dev.db-shm
+prisma/dev.db-wal
+
+# Temporary scratch and backups
+scratch/
+*.bak
+
+# Compiled server output (built fresh by Docker/CI; do not commit)
+dist-server/
+
+# Leaked-key scratch archive (NEVER commit — contains live API keys)
+.archive/
+
+# Foreign/vendored project clones used only for local reference
+termul_temp/
+
+# Ephemeral curl cookie jars
+.tmp-cookies.txt
+
+# Runtime server-generated state under config/
+config/active-pack*.json
+config/deployments.json
+config/vps-config.json
+config/user-preferences.json
+config/dev-flags.json
+config/prompts.json
+config/tier-features.json

@@ -1,0 +1,28 @@
+User-agent: *
+Allow: /
+Allow: /llms.txt
+Allow: /ai.txt
+Allow: /legal/
+
+User-agent: GPTBot
+Allow: /
+User-agent: ChatGPT-User
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: Googlebot
+Allow: /
+User-agent: Anthropic-ai
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Applebot-Extended
+Allow: /
+
+Disallow: /api/
+Disallow: /admin/
+Disallow: /workspace/
+
+Sitemap: https://mantraroom.my.id/sitemap.xml

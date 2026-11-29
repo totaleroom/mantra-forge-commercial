@@ -1,0 +1,17 @@
+[Unit]
+Description=Hermes WhatsApp webhook handler (screening + RAG)
+After=network.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+User=hermes
+Group=hermes
+WorkingDirectory=/home/hermes/whatsapp
+EnvironmentFile=-/home/hermes/whatsapp/.env
+ExecStart=/usr/bin/python3 /home/hermes/whatsapp/hermes-whatsapp-webhook-handler.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

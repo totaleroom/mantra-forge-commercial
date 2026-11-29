@@ -1,0 +1,37 @@
+{
+  "name": "aura-desk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"vite\" \"tsx server/index.ts\"",
+    "build": "vite build && tsc -p tsconfig.json",
+    "start": "tsx server/index.ts",
+    "lint": "eslint .",
+    "agent:sync": "python scripts/sync-agent-context.py",
+    "agent:run": "npx tsx .agent/harness.ts",
+    "mcp:stdio": "npx tsx .agent/mcp-server.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "hono": "^4.12.0",
+    "@hono/node-server": "^2.0.0",
+    "zod": "^4.0.0",
+    "dotenv": "^17.0.0",
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@prisma/client": "^5.22.0",
+    "better-auth": "^1.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.0",
+    "tsx": "^4.0.0",
+    "vite": "^8.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "concurrently": "^10.0.0",
+    "eslint": "^10.0.0",
+    "vitest": "^3.0.0",
+    "prisma": "^5.22.0"
+  }
+}

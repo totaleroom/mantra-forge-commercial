@@ -1,0 +1,45 @@
+---
+description: Core engineering rules for Mantra Forge — multi-tenant BYOK SaaS context engine. Always apply these for all files.
+alwaysApply: true
+---
+
+# Mantra Forge — Core Engineering Rules
+
+## Mental Model
+Mantra Forge is an Enterprise-Grade BYOK Context Engine. The codebase generates context packs for AI agents. Quality and accuracy matter above all.
+
+## Non-Negotiable Rules
+
+### Database Security (Multi-Tenant)
+- Every DB query involving workspace data MUST filter by `workspaceId`
+- Use `prisma.$transaction` for all writes — SQLite concurrency limit is 1
+- Never do parallel writes, always queue them
+
+### Authentication
+- Session cookies MUST be HMAC-SHA256 signed using `BETTER_AUTH_SECRET`
+- Format: `<token>.<signature>` — plaintext tokens will be rejected
+- `admin@mantra.com` = superadmin with full access (bypass all tier checks)
+
+### API Security
+- Use `crypto.timingSafeEqual` for all signature verifications
+- Return 500 if `BETTER_AUTH_SECRET` or `HERMES_INTERNAL_TOKEN` is not configured
+- Validate all Polar.sh webhooks before processing
+
+### Code Quality
+- Zero hallucination: only use packages listed in `package.json`
+- No large static arrays/objects in JSX files — move to `src/data/`
+- WhatsApp logic MUST go through `WhatsAppProvider` interface — no hardcoded keys
+
+## Subscription Tier Gates
+```
+free: 5 preview files, heuristic AI Pick, no tag pills, no MCP console
+team: full pack, LLM AI Pick (canRunLlmTagPick), Project IR, MCP, harness, telemetry CI
+superadmin: unlimited (admin@mantra.com — not a customer plan)
+```
+See `docs/agent/TIERS.md`, `src/data/forgeHomeCopy.js`. Product = Free + Team only.
+
+## Emergency Bypass Access
+- Shortcut: Ctrl+Shift+A
+- Email: admin@mantra.com
+- Password: MantraForge2026!
+- Creates HMAC-signed session with full admin access

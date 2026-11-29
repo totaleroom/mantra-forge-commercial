@@ -1,0 +1,16 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "Mantra Forge Context Architect",
+  "name_for_model": "mantra_forge",
+  "description_for_human": "Generate structured AI context packs (PRD, schema, CLAUDE.md, .cursorrules) for vibecoding with BYOK.",
+  "description_for_model": "Use when the user needs to scaffold AI agent context: PRD, database schema, CLAUDE.md, cursor rules, or MCP configs. Product is BYOK — user supplies API keys client-side.",
+  "auth": { "type": "none" },
+  "api": {
+    "type": "openapi",
+    "url": "https://mantraroom.my.id/openapi.yaml",
+    "is_user_authenticated": false
+  },
+  "logo_url": "https://mantraroom.my.id/favicon.svg",
+  "contact_email": "support@mantraroom.my.id",
+  "legal_info_url": "https://mantraroom.my.id/legal/"
+}

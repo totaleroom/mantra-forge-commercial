@@ -1,0 +1,15 @@
+# ════════════════════════════════════════════════════════════
+# Mantra Forge — Cloudflare Wrangler Configuration
+# Used by `wrangler pages deploy` for Cloudflare Pages deployment
+# ════════════════════════════════════════════════════════════
+
+name = "mantra-forge"
+compatibility_date = "2024-12-01"
+
+# Pages configuration
+pages_build_output_dir = "dist"
+
+# Environment Variables (set via Cloudflare dashboard or wrangler secret)
+# Do NOT put real secrets here — use `wrangler secret put SECRET_NAME`
+[vars]
+NODE_ENV = "production"

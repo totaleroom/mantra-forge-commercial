@@ -1,0 +1,16 @@
+setup.py
+cli_anything/mantra_forge/__init__.py
+cli_anything/mantra_forge/__main__.py
+cli_anything/mantra_forge/mantra_forge_cli.py
+cli_anything/mantra_forge/core/client.py
+cli_anything/mantra_forge/core/mcp_server.py
+cli_anything/mantra_forge/core/session.py
+cli_anything/mantra_forge/tests/test_core.py
+cli_anything/mantra_forge/tests/test_full_e2e.py
+cli_anything/mantra_forge/utils/formatters.py
+cli_anything_mantra_forge.egg-info/PKG-INFO
+cli_anything_mantra_forge.egg-info/SOURCES.txt
+cli_anything_mantra_forge.egg-info/dependency_links.txt
+cli_anything_mantra_forge.egg-info/entry_points.txt
+cli_anything_mantra_forge.egg-info/requires.txt
+cli_anything_mantra_forge.egg-info/top_level.txt

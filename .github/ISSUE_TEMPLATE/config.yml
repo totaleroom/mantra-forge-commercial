@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🛡️ Pelaporan Celah Keamanan (Security Vulnerability)
+    url: mailto:security@totaleroom.com
+    about: Harap gunakan jalur ini untuk melaporkan celah keamanan secara privat daripada membuat issue publik.
+  - name: 💬 Diskusi Komunitas (Community Discussions)
+    url: https://github.com/totaleroom/Mantra-Forge/discussions
+    about: Ajukan pertanyaan umum, bagikan pengalaman konfigurasi, atau diskusikan ide-ide kreatif bersama komunitas pengembang.

@@ -1,0 +1,19 @@
+services:
+  gowa:
+    image: ghcr.io/aldinokemal/go-whatsapp-web-multidevice:latest
+    container_name: gowa
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3080:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./storages:/app/storages
+    env_file:
+      - .env
+    command: ["rest"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

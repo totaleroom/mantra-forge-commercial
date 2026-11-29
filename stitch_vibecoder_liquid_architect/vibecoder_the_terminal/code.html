@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>The Terminal - Workspace Settings</title>
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&amp;family=Geist:wght@400&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind Config injected from Style Guidance -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "inverse-primary": "#ffb59f",
+                    "on-secondary": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "surface-container-lowest": "#ffffff",
+                    "on-secondary-fixed-variant": "#474747",
+                    "inverse-on-surface": "#f0f1f1",
+                    "on-tertiary-fixed-variant": "#464747",
+                    "secondary": "#5e5e5e",
+                    "on-surface-variant": "#5c4038",
+                    "secondary-container": "#e2e2e2",
+                    "error-container": "#ffdad6",
+                    "liquid-chrome": "#E2E2E2",
+                    "outline": "#907066",
+                    "tertiary-fixed-dim": "#c7c6c6",
+                    "on-tertiary-container": "#fefcfc",
+                    "on-secondary-fixed": "#1b1b1b",
+                    "primary-container": "#d63d00",
+                    "ambient-glow": "rgba(255, 81, 18, 0.15)",
+                    "on-background": "#1a1c1c",
+                    "surface-tint": "#af3100",
+                    "background": "#f9f9f9",
+                    "primary": "#ab2f00",
+                    "error": "#ba1a1a",
+                    "secondary-fixed": "#e2e2e2",
+                    "on-secondary-container": "#646464",
+                    "surface-variant": "#e2e2e2",
+                    "outline-variant": "#e5beb3",
+                    "primary-fixed-dim": "#ffb59f",
+                    "tertiary-container": "#747474",
+                    "on-surface": "#1a1c1c",
+                    "primary-fixed": "#ffdbd1",
+                    "secondary-fixed-dim": "#c6c6c6",
+                    "on-primary-fixed": "#3a0a00",
+                    "surface-container-highest": "#e2e2e2",
+                    "surface-container": "#eeeeee",
+                    "on-primary": "#ffffff",
+                    "on-tertiary": "#ffffff",
+                    "surface-container-low": "#f3f3f4",
+                    "on-error": "#ffffff",
+                    "on-primary-fixed-variant": "#862300",
+                    "surface": "#f9f9f9",
+                    "on-primary-container": "#fffbff",
+                    "tertiary": "#5c5c5c",
+                    "museum-gray": "#F5F5F5",
+                    "surface-container-high": "#e8e8e8",
+                    "surface-dim": "#dadada",
+                    "surface-bright": "#f9f9f9",
+                    "tertiary-fixed": "#e3e2e2",
+                    "on-tertiary-fixed": "#1b1c1c",
+                    "inverse-surface": "#2f3131"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "element-gap": "24px",
+                    "gutter-grid": "32px",
+                    "container-max": "1440px",
+                    "margin-page": "5vw",
+                    "section-gap": "160px"
+            },
+            "fontFamily": {
+                    "headline-lg-mobile": ["ebGaramond"],
+                    "body-md": ["geist"],
+                    "headline-lg": ["ebGaramond"],
+                    "display-xl": ["ebGaramond"],
+                    "mono-code": ["jetbrainsMono"],
+                    "label-caps": ["jetbrainsMono"],
+                    "body-sm": ["geist"]
+            },
+            "fontSize": {
+                    "headline-lg-mobile": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "headline-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.01em", "fontWeight": "500"}],
+                    "display-xl": ["80px", {"lineHeight": "88px", "letterSpacing": "-0.02em", "fontWeight": "500"}],
+                    "mono-code": ["14px", {"lineHeight": "22px", "fontWeight": "400"}],
+                    "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+          font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        
+        /* Subtle Grid Pattern */
+        .museum-grid-bg {
+            background-image: 
+                linear-gradient(to right, #F5F5F5 1px, transparent 1px),
+                linear-gradient(to bottom, #F5F5F5 1px, transparent 1px);
+            background-size: 32px 32px;
+            background-position: center top;
+        }
+
+        /* Radial fade for the grid */
+        .grid-mask {
+            mask-image: radial-gradient(ellipse at top center, black 40%, transparent 80%);
+            -webkit-mask-image: radial-gradient(ellipse at top center, black 40%, transparent 80%);
+        }
+
+        /* Animations */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.5; box-shadow: 0 0 0 0 rgba(226, 226, 226, 0.7); }
+            50% { transform: scale(1.05); opacity: 0.8; box-shadow: 0 0 20px 10px rgba(226, 226, 226, 0); }
+            100% { transform: scale(0.95); opacity: 0.5; box-shadow: 0 0 0 0 rgba(226, 226, 226, 0); }
+        }
+        .animate-pulse-ring {
+            animation: pulse-ring 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* Glassmorphism custom utility to supplement tailwind */
+        .liquid-glass {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        .liquid-glass:focus-within {
+            box-shadow: 0 0 24px rgba(255, 81, 18, 0.15);
+            border-color: rgba(171, 47, 0, 0.2);
+            background: rgba(255, 255, 255, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen flex selection:bg-primary-container selection:text-on-primary-container">
+<!-- SideNavBar Component (Semantic Shell) -->
+<nav class="hidden md:flex flex-col h-screen w-72 docked left-0 bg-surface dark:bg-surface-dim border-r border-museum-gray dark:border-outline-variant flat no-shadows py-10 px-8 gap-element-gap sticky top-0 shrink-0 z-50">
+<!-- Header -->
+<div class="flex items-center gap-4 mb-8">
+<div class="w-10 h-10 rounded-full bg-liquid-chrome overflow-hidden border border-museum-gray shrink-0 relative">
+<img alt="Vibecoder System" class="w-full h-full object-cover mix-blend-luminosity opacity-80" data-alt="A highly detailed close-up of a minimalist, metallic chrome orb reflecting a sterile, bright white studio environment. The mood is highly technical and precise, embodying a high-end software architecture aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDVsMRIC8XQD6XT74YQomZs6bRh2ZqEwbqk3VWuNbpd8a0czUhbV9o-3YWpd_uXIpnCSxFcp77E98Bvk5og_LiKt-8WmqVzrwR2W_1AeZUBGGv3yAv9oHL3X5ncJV6GdlX3z-Y5dxQNKCbcfAj1HIpQFiTBo6X5_jd2r7uxcx1mwz6CNVxgs4Tr7DYz1vVxWCNuMNBrBSQqJwDB45cNKOOeEphLMq7bveQOEGcdmKI34-wVZss0P6ZhsVSv-BfH2HTB_d-rN1KnaQgM"/>
+</div>
+<div>
+<h2 class="font-headline-lg text-primary dark:text-inverse-primary text-xl leading-none tracking-tighter">Vibecoder</h2>
+<span class="font-label-caps text-label-caps text-secondary opacity-60">v2.026.0</span>
+</div>
+</div>
+<!-- Main Nav -->
+<ul class="flex flex-col gap-2 flex-1">
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-secondary-fixed-variant dark:text-on-secondary-fixed hover:bg-museum-gray dark:hover:bg-surface-container-highest transition-all duration-500 rounded-xl group" href="#">
+<span class="material-symbols-outlined text-[20px] opacity-70 group-hover:opacity-100 transition-opacity">token</span>
+<span class="font-label-caps text-label-caps pt-0.5">The Forge</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-secondary-fixed-variant dark:text-on-secondary-fixed hover:bg-museum-gray dark:hover:bg-surface-container-highest transition-all duration-500 rounded-xl group" href="#">
+<span class="material-symbols-outlined text-[20px] opacity-70 group-hover:opacity-100 transition-opacity">museum</span>
+<span class="font-label-caps text-label-caps pt-0.5">Artifacts</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-secondary-fixed-variant dark:text-on-secondary-fixed hover:bg-museum-gray dark:hover:bg-surface-container-highest transition-all duration-500 rounded-xl group" href="#">
+<span class="material-symbols-outlined text-[20px] opacity-70 group-hover:opacity-100 transition-opacity">confirmation_number</span>
+<span class="font-label-caps text-label-caps pt-0.5">The Ticket</span>
+</a>
+</li>
+</ul>
+<!-- Footer Nav (Settings is Active) -->
+<ul class="flex flex-col gap-2 pt-6 border-t border-museum-gray">
+<li>
+<!-- Active Navigation Applied Here -->
+<a class="flex items-center gap-3 px-4 py-3 text-primary dark:text-primary-fixed-dim bg-ambient-glow rounded-xl shadow-[0_0_15px_rgba(255,81,18,0.2)]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-weight="fill" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-label-caps text-label-caps pt-0.5">Settings</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-secondary-fixed-variant dark:text-on-secondary-fixed hover:bg-museum-gray dark:hover:bg-surface-container-highest transition-all duration-500 rounded-xl group" href="#">
+<span class="material-symbols-outlined text-[20px] opacity-70 group-hover:opacity-100 transition-opacity">help_outline</span>
+<span class="font-label-caps text-label-caps pt-0.5">Support</span>
+</a>
+</li>
+</ul>
+<!-- CTA -->
+<button class="mt-6 w-full py-4 bg-on-surface text-surface rounded-lg font-mono-code text-mono-code relative overflow-hidden group transition-all hover:shadow-[0_0_20px_rgba(26,28,28,0.15)]">
+<span class="relative z-10 flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                New Artifact
+            </span>
+<div class="absolute inset-0 bg-gradient-to-r from-liquid-chrome to-surface-container-highest opacity-0 group-hover:opacity-10 transition-opacity duration-500"></div>
+</button>
+</nav>
+<!-- Main Canvas -->
+<main class="flex-1 relative overflow-x-hidden min-h-screen">
+<!-- Subtle Grid Background -->
+<div class="absolute inset-0 museum-grid-bg grid-mask pointer-events-none z-0"></div>
+<div class="relative z-10 px-margin-page py-20 max-w-[1200px] mx-auto flex flex-col gap-section-gap">
+<!-- Hero / Header Section -->
+<header class="flex flex-col md:flex-row items-start md:items-end justify-between gap-12 relative">
+<div class="max-w-2xl">
+<h1 class="font-display-xl text-display-xl tracking-tighter text-on-surface mb-6 relative inline-block">
+                        The Terminal
+                        <!-- Ambient glow leak -->
+<span class="absolute -bottom-4 -right-12 w-32 h-32 bg-ambient-glow rounded-full blur-3xl -z-10 mix-blend-multiply"></span>
+</h1>
+<p class="font-headline-lg text-headline-lg text-secondary leading-tight opacity-80">
+                        Feed the beast. Manage your keys.
+                    </p>
+</div>
+<!-- Security Core Visualization -->
+<div class="shrink-0 w-48 h-48 relative flex items-center justify-center">
+<div class="absolute inset-0 rounded-full border border-liquid-chrome animate-pulse-ring"></div>
+<div class="absolute inset-4 rounded-full border border-museum-gray shadow-inner backdrop-blur-md"></div>
+<div class="absolute inset-10 rounded-full bg-gradient-to-br from-white to-liquid-chrome shadow-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-4xl text-primary opacity-80">lock</span>
+</div>
+</div>
+</header>
+<!-- Status & Session Bento -->
+<section class="grid grid-cols-1 md:grid-cols-12 gap-gutter-grid">
+<!-- Billing Status -->
+<div class="md:col-span-4 p-8 rounded-xl bg-gradient-to-br from-white to-[#E2E2E2] border border-white/50 relative overflow-hidden group hover:shadow-lg transition-all duration-500">
+<div class="absolute top-0 right-0 w-32 h-32 bg-white/40 rounded-full blur-2xl -mr-10 -mt-10"></div>
+<h3 class="font-headline-lg text-xl mb-8 relative z-10">Resource Allocation</h3>
+<div class="flex items-end justify-between relative z-10">
+<div>
+<div class="font-mono-code text-mono-code text-secondary mb-1">Current Tier</div>
+<div class="font-display-xl text-4xl tracking-tight">$5/mo</div>
+</div>
+<div class="px-3 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary font-label-caps text-label-caps flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                            Active
+                        </div>
+</div>
+</div>
+<!-- Session Details (High Contrast) -->
+<div class="md:col-span-8 p-8 rounded-xl bg-inverse-surface text-surface relative overflow-hidden border border-black/10">
+<div class="flex justify-between items-start mb-8">
+<h3 class="font-headline-lg text-xl text-surface">Active Session</h3>
+<span class="font-label-caps text-label-caps px-3 py-1 border border-surface/20 rounded-full text-surface/60">Better-Auth</span>
+</div>
+<div class="grid grid-cols-2 gap-8 font-mono-code text-mono-code text-surface/80">
+<div>
+<div class="text-surface/40 mb-2 text-xs uppercase tracking-wider">Identity Anchor</div>
+<div class="truncate">usr_9x8f7a6b5c4d3e2f</div>
+</div>
+<div>
+<div class="text-surface/40 mb-2 text-xs uppercase tracking-wider">Last Sync</div>
+<div>2023-10-27 14:32:01 UTC</div>
+</div>
+<div>
+<div class="text-surface/40 mb-2 text-xs uppercase tracking-wider">Origin IP</div>
+<div>192.168.1.244 <span class="text-primary-fixed-dim ml-2">[SECURE]</span></div>
+</div>
+<div>
+<div class="text-surface/40 mb-2 text-xs uppercase tracking-wider">Cipher Suite</div>
+<div>TLS_AES_256_GCM_SHA384</div>
+</div>
+</div>
+</div>
+</section>
+<!-- BYOK Management -->
+<section class="flex flex-col gap-12">
+<header class="border-b border-museum-gray pb-6 flex justify-between items-end">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Cryptographic Keys</h2>
+<span class="font-mono-code text-mono-code text-secondary">Local Encryption Active</span>
+</header>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-x-gutter-grid gap-y-12">
+<!-- Anthropic Field -->
+<div class="flex flex-col gap-4">
+<label class="flex justify-between items-center font-label-caps text-label-caps text-secondary">
+<span>Anthropic <span class="text-primary">*</span></span>
+<span class="flex items-center gap-1 opacity-50"><span class="material-symbols-outlined text-[14px]">check_circle</span> Verified</span>
+</label>
+<div class="relative group">
+<input class="w-full h-14 px-4 rounded-lg liquid-glass text-on-surface font-mono-code text-mono-code transition-all duration-300 z-10 relative" placeholder="sk-ant-..." type="password" value="sk-ant-api03-xxxxxxxxxxxxxxxxx"/>
+<button aria-label="Toggle visibility" class="absolute right-4 top-1/2 -translate-y-1/2 z-20 text-secondary hover:text-primary transition-colors focus:outline-none">
+<span class="material-symbols-outlined text-[20px]">visibility_off</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm text-secondary opacity-60">Required for Claude 3 Opus and Sonnet models.</p>
+</div>
+<!-- OpenAI Field -->
+<div class="flex flex-col gap-4">
+<label class="flex justify-between items-center font-label-caps text-label-caps text-secondary">
+<span>OpenAI</span>
+<span class="flex items-center gap-1 opacity-50"><span class="material-symbols-outlined text-[14px]">check_circle</span> Verified</span>
+</label>
+<div class="relative group">
+<input class="w-full h-14 px-4 rounded-lg liquid-glass text-on-surface font-mono-code text-mono-code transition-all duration-300 z-10 relative" placeholder="sk-..." type="password" value="sk-proj-xxxxxxxxxxxxxxxxx"/>
+<button aria-label="Toggle visibility" class="absolute right-4 top-1/2 -translate-y-1/2 z-20 text-secondary hover:text-primary transition-colors focus:outline-none">
+<span class="material-symbols-outlined text-[20px]">visibility_off</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm text-secondary opacity-60">Enables GPT-4 Turbo and advanced reasoning capabilities.</p>
+</div>
+<!-- Gemini Field -->
+<div class="flex flex-col gap-4 md:col-span-2 max-w-2xl">
+<label class="flex justify-between items-center font-label-caps text-label-caps text-secondary">
+<span>Google Gemini</span>
+<span class="text-error text-[10px] uppercase tracking-widest bg-error/10 px-2 py-0.5 rounded">Missing</span>
+</label>
+<div class="relative group">
+<input class="w-full h-14 px-4 rounded-lg liquid-glass text-on-surface font-mono-code text-mono-code transition-all duration-300 z-10 relative placeholder:text-secondary/40" placeholder="AIzaSyAxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" type="text"/>
+</div>
+<p class="font-body-sm text-body-sm text-secondary opacity-60">Connect to Gemini 1.5 Pro via Google AI Studio.</p>
+</div>
+</div>
+<!-- Action Bar -->
+<div class="pt-8 flex justify-end gap-4">
+<button class="px-8 py-3 rounded-lg border border-on-surface text-on-surface font-mono-code text-mono-code hover:bg-museum-gray transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20">
+                        Discard Changes
+                    </button>
+<button class="px-8 py-3 rounded-lg bg-on-surface text-surface font-mono-code text-mono-code relative overflow-hidden group hover:shadow-[0_0_20px_rgba(26,28,28,0.15)] focus:outline-none focus:ring-2 focus:ring-primary/20">
+<span class="relative z-10">Commit Keys</span>
+<div class="absolute inset-0 bg-gradient-to-r from-liquid-chrome to-transparent opacity-0 group-hover:opacity-20 transition-opacity duration-500"></div>
+</button>
+</div>
+</section>
+</div>
+</main>
+</body></html>

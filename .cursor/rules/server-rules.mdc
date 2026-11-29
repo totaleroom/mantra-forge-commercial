@@ -1,0 +1,52 @@
+---
+description: API and server-side rules for Mantra Forge Hono backend. Auto-applies when editing server/ files.
+globs: ["server/**/*.ts", "server/**/*.js"]
+alwaysApply: false
+---
+
+# Server-Side Rules (Hono Backend)
+
+## Route Structure
+- Auth routes: `server/routes/auth.ts` (Better-Auth adapter)
+- Admin routes: `server/routes/admin.ts` (Superadmin, whitelisted for admin@mantra.com)
+- MCP SSE: `server/routes/mcp-sse.ts` (MCP server endpoint at /api/mcp)
+- Packs: `server/routes/packs.ts` (Context pack generation)
+- Hermes: `server/routes/hermes-internal.ts` (Internal agent bridge)
+
+## Required Patterns
+
+### Database Queries
+```typescript
+// ALWAYS filter by workspaceId
+const packs = await prisma.contextPack.findMany({
+  where: { workspaceId: session.user.workspaceId }
+})
+
+// ALWAYS use transactions for writes
+await prisma.$transaction(async (tx) => {
+  // your writes here
+})
+```
+
+### Auth Check Pattern
+```typescript
+const session = await auth.api.getSession({ headers: c.req.raw.headers })
+if (!session) return c.json({ error: 'Unauthorized' }, 401)
+
+// Admin check
+const isAdmin = session.user.email === 'admin@mantra.com' || session.user.role === 'admin'
+```
+
+### Tier Gate Pattern
+```typescript
+const workspace = await prisma.workspace.findFirst({
+  where: { id: session.user.workspaceId }
+})
+const isFree = workspace?.subscriptionTier === 'free'
+if (isFree && !isAdmin) return c.json({ error: 'Upgrade required' }, 403)
+```
+
+## MCP Server Notes
+- Endpoint: `/api/mcp` via SSEServerTransport
+- Authentication: session token in Authorization header
+- `admin@mantra.com` is whitelisted to bypass all eligibility checks

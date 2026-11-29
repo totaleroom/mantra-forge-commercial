@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Node",
+    "ignoreDeprecations": "6.0",
+    "outDir": "dist-server",
+    "rootDir": ".",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": true,
+    "allowJs": true,
+    "types": ["node"]
+  },
+  "include": [
+    "server/**/*.ts",
+    "src/lib/forgeEngine.js",
+    "src/lib/scaffoldEngine.js",
+    "src/lib/rtk.js",
+    "src/lib/schema-reflector.js",
+    "src/lib/validator.js",
+    "src/data/**/*.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-server"
+  ]
+}

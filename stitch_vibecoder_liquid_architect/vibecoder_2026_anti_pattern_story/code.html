@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vibecoder 2026</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&amp;family=Geist:wght@100..900&amp;family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-primary-fixed-variant": "#862300",
+                        "ambient-glow": "rgba(255, 81, 18, 0.15)",
+                        "secondary": "#5e5e5e",
+                        "inverse-on-surface": "#f0f1f1",
+                        "inverse-surface": "#2f3131",
+                        "secondary-container": "#e2e2e2",
+                        "surface-container-highest": "#e2e2e2",
+                        "museum-gray": "#F5F5F5",
+                        "tertiary": "#5c5c5c",
+                        "on-primary-fixed": "#3a0a00",
+                        "liquid-chrome": "#E2E2E2",
+                        "on-secondary-container": "#646464",
+                        "inverse-primary": "#ffb59f",
+                        "secondary-fixed-dim": "#c6c6c6",
+                        "primary-fixed-dim": "#ffb59f",
+                        "on-tertiary-fixed": "#1b1c1c",
+                        "primary-container": "#d63d00",
+                        "tertiary-fixed-dim": "#c7c6c6",
+                        "on-surface-variant": "#5c4038",
+                        "on-primary-container": "#fffbff",
+                        "background": "#f9f9f9",
+                        "on-surface": "#1a1c1c",
+                        "surface-tint": "#af3100",
+                        "on-background": "#1a1c1c",
+                        "surface-container-low": "#f3f3f4",
+                        "tertiary-fixed": "#e3e2e2",
+                        "on-primary": "#ffffff",
+                        "outline": "#907066",
+                        "primary": "#ab2f00",
+                        "on-tertiary-container": "#fefcfc",
+                        "on-secondary": "#ffffff",
+                        "primary-fixed": "#ffdbd1",
+                        "error": "#ba1a1a",
+                        "outline-variant": "#e5beb3",
+                        "on-error": "#ffffff",
+                        "on-secondary-fixed-variant": "#474747",
+                        "surface-variant": "#e2e2e2",
+                        "surface": "#f9f9f9",
+                        "secondary-fixed": "#e2e2e2",
+                        "on-error-container": "#93000a",
+                        "tertiary-container": "#747474",
+                        "surface-bright": "#f9f9f9",
+                        "on-tertiary-fixed-variant": "#464747",
+                        "surface-dim": "#dadada",
+                        "surface-container": "#eeeeee",
+                        "surface-container-high": "#e8e8e8",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary-fixed": "#1b1b1b",
+                        "error-container": "#ffdad6",
+                        "surface-container-lowest": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px",
+                        "ultra": "2rem"
+                    },
+                    "spacing": {
+                        "section-gap": "160px",
+                        "gutter-grid": "32px",
+                        "element-gap": "24px",
+                        "margin-page": "5vw",
+                        "container-max": "1440px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Geist", "sans-serif"],
+                        "headline-lg": ["EB Garamond", "serif"],
+                        "body-md": ["Geist", "sans-serif"],
+                        "headline-lg-mobile": ["EB Garamond", "serif"],
+                        "label-caps": ["JetBrains Mono", "monospace"],
+                        "display-xl": ["EB Garamond", "serif"],
+                        "mono-code": ["JetBrains Mono", "monospace"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-lg-mobile": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500" }],
+                        "display-xl": ["80px", { "lineHeight": "88px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+                        "mono-code": ["14px", { "lineHeight": "22px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .museum-grid {
+            background-size: 32px 32px;
+            background-image: linear-gradient(to right, #F5F5F5 1px, transparent 1px),
+                              linear-gradient(to bottom, #F5F5F5 1px, transparent 1px);
+        }
+        
+        .liquid-metal-btn {
+            background: #1a1c1c;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+        
+        .liquid-metal-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(226, 226, 226, 0.8), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .liquid-metal-btn:hover::before {
+            left: 100%;
+        }
+
+        .ambient-pulse {
+            animation: pulse-glow 4s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 20px rgba(255, 81, 18, 0.1); }
+            100% { box-shadow: 0 0 60px rgba(255, 81, 18, 0.3); }
+        }
+
+        .phase-transition {
+            mask-image: radial-gradient(circle, black 40%, transparent 100%);
+            -webkit-mask-image: radial-gradient(circle, black 40%, transparent 100%);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md overflow-x-hidden relative museum-grid">
+<!-- Anti-Pattern Fixed Nav (Left Vertical) -->
+<nav class="fixed left-0 top-0 h-screen w-24 border-r border-museum-gray flex flex-col items-center justify-between py-12 bg-surface/80 backdrop-blur-xl z-50 hidden md:flex">
+<div class="flex flex-col gap-12 font-mono-code text-mono-code text-secondary tracking-widest uppercase transform -rotate-90 origin-center whitespace-nowrap mt-32">
+<a class="hover:text-primary transition-colors" href="#phase1">The Mess</a>
+<a class="hover:text-primary transition-colors" href="#phase2">The Forge</a>
+<a class="hover:text-primary transition-colors text-primary font-bold" href="#phase3">The Ticket</a>
+</div>
+</nav>
+<!-- Bottom Right Logo -->
+<div class="fixed bottom-12 right-12 z-50 pointer-events-none">
+<span class="font-headline-lg text-headline-lg text-on-surface tracking-tighter mix-blend-difference">Vibecoder</span>
+</div>
+<main class="md:ml-24 pl-margin-page pr-margin-page">
+<!-- Phase 1: Hero / The Mess -->
+<section class="min-h-screen flex flex-col justify-between py-section-gap relative" id="phase1">
+<div class="w-full max-w-5xl mx-auto mt-20 relative h-[512px] rounded-ultra overflow-hidden glass-card ambient-pulse">
+<img class="w-full h-full object-cover mix-blend-multiply opacity-80" data-alt="A chaotic digital collage of overlapping code snippets, terminal windows, and messy architectural diagrams glowing softly against a stark white minimalist background. The style is highly technical yet artistic, conveying the concept of disorganized digital noise before structure is applied." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9mSnfKMYEz2TIw1G5yOPPRiVLFECt6vg6vwfF4132qWwi5riBz75wYsO-R4lT6_6qDW_ruNq0BDibpYfyy3xsItVzXFIoyRu5S-1cVwxLacHoBk4k-Db1t2iAKqSOYKtxDVfwug4iEfDhXB4ftV1cyVG3sNAPwUxXa4qsDKB75Eh3_XvCE10gAg8wDw_NlEyE3Jdjm04WV9OfT5P0MDBv7m2YFEUkZiwh4KcDFjd4dWRgmNC118ybM4AAfHLqw347wpL99FaCe73H"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent"></div>
+</div>
+<div class="w-full max-w-5xl mx-auto mt-24">
+<h1 class="font-display-xl text-display-xl text-on-surface tracking-tighter mb-8 max-w-3xl leading-none">
+                    Stop Guessing,<br/>Just Code.
+                </h1>
+<p class="font-body-md text-body-md text-secondary max-w-xl">
+                    Every new AI coding session starts from zero context, causing the AI model to guess architectures, invent folders, and violate rules. No cap, AI context is mid. We fix that.
+                </p>
+</div>
+</section>
+<!-- Phase 2: The Forge -->
+<section class="min-h-screen py-section-gap relative flex items-center" id="phase2">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-grid items-center w-full max-w-container-max mx-auto">
+<div class="md:col-span-5 md:col-start-2 z-10">
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-6">The Forge</h2>
+<p class="font-body-md text-body-md text-secondary mb-12">
+                        Instantly generate a full, structured context pack (`AI_CONTEXT.md`, `.cursorrules`, `schema.ts`) in under 10 minutes from a single natural language description. The synthesis of chaos into pure, glowing structure.
+                    </p>
+<div class="flex flex-col gap-6 font-mono-code text-mono-code">
+<div class="flex items-center gap-4 bg-surface-container-highest p-4 rounded-lg border border-museum-gray">
+<span class="material-symbols-outlined text-primary">data_object</span>
+<span>Schema Synthesis</span>
+</div>
+<div class="flex items-center gap-4 bg-surface-container-highest p-4 rounded-lg border border-museum-gray">
+<span class="material-symbols-outlined text-primary">rule</span>
+<span>Rule Enforcement</span>
+</div>
+</div>
+</div>
+<div class="md:col-span-6 relative h-[600px]">
+<div class="absolute inset-0 bg-surface-container-lowest border border-museum-gray rounded-ultra overflow-hidden shadow-sm flex items-center justify-center group">
+<div class="w-64 h-64 rounded-full bg-primary-container blur-3xl opacity-20 group-hover:opacity-40 transition-opacity duration-1000"></div>
+<img class="absolute w-3/4 object-contain mix-blend-darken" data-alt="A pristine, glowing, monolithic digital structure resembling a minimalist metallic server or data pack. It sits centrally on a sterile, grid-lined white floor, emitting a warm, soft orange ambient glow. The image represents the 'Forge' - perfectly structured data ready for AI consumption." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAhuq5VVsA-cE5fJe97ANTnXhFUqrZBKvZoZRpmO7EKT4ftm0y-9TdYZIlFYWfYU1ZNqk_akSJGyQISD6vquL3cbivY7H9ZfcW7isebhVq6fPq0JoPf1bt5BfCC6PPuLOuxxGHWSFil3lpaKhEkl0Io4oRJ6LQLJ1mnoZYp4USM7UmuBZlCjlN1yT8R8djmf0vFj4TZ7IeDKVb6mx-uCpHEhGBwGiR2ljtcU6RRu5wVlbpdAnqsofiu2fFlN2Xz1i8O6TuFTXC8AIoj"/>
+</div>
+</div>
+</div>
+</section>
+<!-- Phase 3: The Ticket (Pricing) -->
+<section class="min-h-[819px] py-section-gap flex flex-col items-center justify-center text-center relative" id="phase3">
+<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-surface-variant/30 via-background to-background -z-10"></div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-4">The Goods</h2>
+<p class="font-mono-code text-mono-code text-secondary mb-20 uppercase tracking-widest">One price. Unlimited vibes.</p>
+<div class="relative flex flex-col items-center justify-center p-20 bg-surface/50 backdrop-blur-2xl border border-museum-gray rounded-ultra mb-12 transform hover:scale-[1.02] transition-transform duration-700">
+<span class="font-display-xl text-display-xl text-on-surface leading-none">$5</span>
+<span class="font-body-sm text-body-sm text-secondary mt-4">/ month. That's the vibe.</span>
+<div class="mt-12 flex flex-col gap-4 text-left font-mono-code text-mono-code text-secondary w-full max-w-sm">
+<div class="flex items-center gap-3 border-b border-museum-gray pb-3">
+<span class="material-symbols-outlined text-primary text-sm">check</span>
+<span>Full context pack (12 files)</span>
+</div>
+<div class="flex items-center gap-3 border-b border-museum-gray pb-3">
+<span class="material-symbols-outlined text-primary text-sm">check</span>
+<span>30-day history preservation</span>
+</div>
+<div class="flex items-center gap-3 pb-3">
+<span class="material-symbols-outlined text-primary text-sm">check</span>
+<span>BYOK (Bring Your Own Key)</span>
+</div>
+</div>
+</div>
+<button class="liquid-metal-btn text-on-primary font-mono-code text-mono-code px-12 py-6 rounded-full inline-flex items-center gap-4 group">
+<span>Start the Forge</span>
+<span class="material-symbols-outlined group-hover:translate-x-2 transition-transform">arrow_forward</span>
+</button>
+</section>
+</main>
+<footer class="bg-surface border-t border-museum-gray w-full py-20 px-margin-page md:ml-24 flex flex-col md:flex-row justify-between items-center gap-element-gap font-mono-code text-mono-code">
+<div class="text-on-surface font-headline-lg text-headline-lg">Vibecoder</div>
+<div class="text-secondary">© 2026 Vibecoder. Built for the technical elite.</div>
+<div class="flex gap-6 text-secondary">
+<a class="hover:text-on-surface transition-colors" href="#">Journal</a>
+<a class="hover:text-on-surface transition-colors" href="#">Privacy</a>
+</div>
+</footer>
+</body></html>

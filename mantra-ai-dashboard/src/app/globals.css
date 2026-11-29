@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import '../styles/forge-theme.css';
+
+@layer base {
+  :root {
+    --background: 30 33% 98%;
+    --foreground: 0 3% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 3% 11%;
+    --primary: 16 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 180 2% 27%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 20 10% 94%;
+    --muted-foreground: 180 2% 27%;
+    --accent: 16 100% 96%;
+    --accent-foreground: 16 100% 40%;
+    --destructive: 4 78% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 270 8% 80%;
+    --input: 270 8% 80%;
+    --ring: 16 100% 50%;
+    --radius: 0.5rem;
+    --font-display: 'Hanken Grotesk', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .h-dvh {
+    height: 100dvh;
+  }
+}

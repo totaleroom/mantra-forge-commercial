@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <!-- Rounded Action Orange background container -->
+  <rect width="512" height="512" rx="128" fill="#FF4400" />
+  
+  <!-- Stylized Jagged Crown ('M') -->
+  <path d="M 100,380 L 100,180 L 200,240 L 256,160 L 312,240 L 412,180 L 412,380 L 350,330 L 256,380 L 162,330 Z" fill="#FFFFFF" />
+  
+  <!-- 8-Point Golden Star Sparkle above the right peak -->
+  <path d="M 380,60 L 386,95 L 415,80 L 392,100 L 420,120 L 386,105 L 380,140 L 374,105 L 340,120 L 368,100 L 345,80 L 374,95 Z" fill="#F7D060" />
+</svg>

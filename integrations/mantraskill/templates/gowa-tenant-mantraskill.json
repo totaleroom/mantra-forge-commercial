@@ -1,0 +1,12 @@
+{
+  "slug": "mantraskill",
+  "name": "MantraSkill",
+  "device_id": "mantraskill",
+  "webhook_urls": [
+    "http://127.0.0.1:3002/api/webhook/gowa",
+    "https://hgqjpfswpxdxobrfqroq.supabase.co/functions/v1/whatsapp-inbound"
+  ],
+  "webhook_secret": "SAME_AS_GOWA_WEBHOOK_SECRET",
+  "obsidian_vault": "/home/hermes/vaults/mantra-wiki",
+  "screening_config": "/home/hermes/whatsapp/tenants/mantraskill-screening.json"
+}

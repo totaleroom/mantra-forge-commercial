@@ -1,0 +1,36 @@
+openapi: 3.1.0
+info:
+  title: Mantra Forge Public API
+  description: |
+    Mantra Forge is a BYOK context generation engine. Authenticated endpoints require
+  version: 1.0.0
+  contact:
+    email: support@mantraroom.my.id
+  license:
+    name: Proprietary
+servers:
+  - url: https://mantraroom.my.id
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      operationId: health
+      responses:
+        '200':
+          description: Service healthy
+  /api/packs:
+    post:
+      summary: Generate context pack (auth required)
+      description: Requires signed session cookie. BYOK keys sent from client.
+      operationId: createPack
+      security:
+        - cookieAuth: []
+      responses:
+        '401':
+          description: Unauthorized
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token

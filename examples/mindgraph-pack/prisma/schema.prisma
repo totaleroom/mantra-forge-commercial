@@ -1,0 +1,94 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Auto-generated from blueprint entities — extend via .agent/data/schema.md
+
+model User {
+  id        String   @id @default(cuid())
+  email  String?
+  name  String?
+  focusmodeenabled  Boolean @default(false)
+  dailyrecallhour  Int
+  createdat  DateTime
+  updatedat  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  workspaceId String
+  @@index([workspaceId])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  userid  String?
+  body  String?
+  source  String?
+  capturedat  DateTime
+  ispinned  Boolean @default(false)
+  isarchived  Boolean @default(false)
+  createdat  DateTime
+  updatedat  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  workspaceId String
+  @@index([workspaceId])
+}
+
+model Concept {
+  id        String   @id @default(cuid())
+  userid  String?
+  label  String?
+  slug  String?
+  color  String?
+  createdat  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  workspaceId String
+  @@index([workspaceId])
+}
+
+model Conceptlink {
+  id        String   @id @default(cuid())
+  userid  String?
+  conceptaid  String?
+  conceptbid  String?
+  weight  Int
+  createdat  DateTime
+  updatedat  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  workspaceId String
+  @@index([workspaceId])
+}
+
+model Embedding {
+  id        String   @id @default(cuid())
+  noteid  String?
+  userid  String?
+  model  String?
+  vector  String?
+  createdat  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  workspaceId String
+  @@index([workspaceId])
+}
+
+model Recallsession {
+  id        String   @id @default(cuid())
+  userid  String?
+  sessiondate  DateTime
+  noteids  String?
+  openedcount  Int
+  dismissedcount  Int
+  createdat  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  workspaceId String
+  @@index([workspaceId])
+}

@@ -1,0 +1,160 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ════════════════════════════════════════════════════════════
+// BETTER-AUTH SCHEMA
+// ════════════════════════════════════════════════════════════
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          String    @default("member") // "admin" | "member"
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  memberships   Member[]
+  presets       Preset[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verification")
+}
+
+// ════════════════════════════════════════════════════════════
+// APP & SAAS SCHEMA
+// ════════════════════════════════════════════════════════════
+
+model Workspace {
+  id                 String        @id @default(cuid())
+  name               String
+  ownerId            String
+  subscriptionTier   String        @default("free") // "free" | "pro" | "team"
+  subscriptionStatus String        @default("active") // "active" | "canceled" | "past_due"
+  polarCustomerId    String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  members            Member[]
+  packs              ContextPack[]
+
+  @@map("workspace")
+}
+
+model Member {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  role        String    @default("member") // "owner" | "admin" | "member"
+  joinedAt    DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, workspaceId])
+  @@index([userId, workspaceId])
+  @@map("member")
+}
+
+model ContextPack {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  projectName String
+  oneLiner    String
+  mode        String   // "app" | "agent"
+  idea        String
+  preferences String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  expiresAt   DateTime?
+
+  files       GeneratedFile[]
+
+  @@index([workspaceId])
+  @@map("context_pack")
+}
+
+model GeneratedFile {
+  id        String      @id @default(cuid())
+  packId    String
+  pack      ContextPack @relation(fields: [packId], references: [id], onDelete: Cascade)
+  branch    String      @default("main")
+  key       String      // e.g. "ai_context", "cursorrules", "schema_ts"
+  filename  String      // e.g. "AI_CONTEXT.md", ".cursorrules", "schema.ts"
+  content   String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([packId, branch])
+  @@map("generated_file")
+}
+
+model Preset {
+  id          String   @id @default(cuid())
+  name        String
+  mode        String   @default("app")
+  tags        String   // JSON string of selected tags
+  monorepo    String   @default("no")
+  vpsRam      String   @default("")
+  extApis     String   @default("")
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("preset")
+}

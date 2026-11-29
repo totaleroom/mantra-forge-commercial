@@ -1,0 +1,32 @@
+# Append under mcp_servers: in /home/hermes/.hermes/config.yaml
+# Install: sudo bash scripts/install-hermes-security-arsenal.sh
+#
+# Kali MCP — requires kali-server-mcp API on :5000 (local or SSH tunnel)
+# Ref: https://gitlab.com/kalilinux/packages/mcp-kali-server
+
+  kali:
+    command: /home/hermes/.hermes/tools/mcp-kali-server/.venv/bin/python3
+    args:
+      - /home/hermes/.hermes/tools/mcp-kali-server/client.py
+      - --server
+      - http://127.0.0.1:5000
+    description: "Kali MCP — nmap, gobuster, sqlmap, metasploit, hydra, raw shell"
+    timeout: 300
+
+# Nova-Arsenal MCP — stdio export (240+ tools, Burp/Metasploit/SQLmap APIs)
+# Ref: https://github.com/Informant254/Nova-arsenal
+# Requires: pip install -e in tools/Nova-arsenal
+
+  nova-arsenal:
+    command: /home/hermes/.hermes/tools/Nova-arsenal/.venv/bin/python3
+    args:
+      - -c
+      - "from nova_arsenal.mcp import run_server; import asyncio; asyncio.run(run_server())"
+    cwd: /home/hermes/.hermes/tools/Nova-arsenal
+    description: "Nova-Arsenal — nmap, burp, sqlmap, osint, CVE, payload, CTF, swarm"
+    timeout: 600
+
+# Optional: Nova HTTP API (when docker compose up -d llm sandbox)
+#  nova-api:
+#    url: http://127.0.0.1:8000/api/mcp/call
+#    timeout: 300

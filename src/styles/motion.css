@@ -1,0 +1,538 @@
+/**
+ * Mantra Forge — liquid motion system
+ * GPU-first: transform + opacity only. Respects prefers-reduced-motion.
+ */
+
+:root {
+  --motion-ease-liquid: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --motion-fast: 0.18s;
+  --motion-base: 0.32s;
+  --motion-slow: 0.48s;
+
+  --sidebar-collapsed: 64px;
+  --sidebar-expanded: 220px;
+}
+
+/* ── Keyframes (compositor-friendly) ───────────────────────────── */
+
+@keyframes motion-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes motion-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes motion-scale-in {
+  from {
+    opacity: 0;
+    transform: scale3d(0.96, 0.96, 1);
+  }
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+@keyframes motion-view-enter {
+  from {
+    opacity: 0;
+    transform: scale3d(0.988, 0.988, 1) translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes motion-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes motion-soft-pulse {
+  0%, 100% { opacity: 1; transform: scale3d(1, 1, 1); }
+  50% { opacity: 0.55; transform: scale3d(0.98, 0.98, 1); }
+}
+
+@keyframes motion-shimmer {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+
+@keyframes motion-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes motion-accent-ring {
+  0% { transform: scale3d(0.95, 0.95, 1); box-shadow: 0 0 0 0 rgba(255, 68, 0, 0.4); }
+  70% { transform: scale3d(1, 1, 1); box-shadow: 0 0 0 8px rgba(255, 68, 0, 0); }
+  100% { transform: scale3d(0.95, 0.95, 1); box-shadow: 0 0 0 0 rgba(255, 68, 0, 0); }
+}
+
+@keyframes motion-slide-panel-right {
+  from { transform: translate3d(100%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+/* ── Enter utilities ─────────────────────────────────────────── */
+
+.motion-fade-up,
+.fu,
+.fi {
+  animation: motion-fade-up var(--motion-base) var(--motion-ease-liquid) both;
+}
+
+.motion-fade-in {
+  animation: motion-fade-in var(--motion-fast) var(--motion-ease-out) both;
+}
+
+.motion-scale-in {
+  animation: motion-scale-in var(--motion-base) var(--motion-ease-spring) both;
+}
+
+.motion-view-enter,
+.view-fade-in {
+  animation: motion-view-enter var(--motion-slow) var(--motion-ease-liquid) both;
+}
+
+.motion-slide-in {
+  animation: motion-slide-in-right var(--motion-base) var(--motion-ease-liquid) both;
+}
+
+.fade-up {
+  animation: motion-fade-up var(--motion-base) var(--motion-ease-liquid) both;
+}
+
+.blink {
+  animation: blink 1s step-end infinite;
+}
+
+.motion-pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.motion-shimmer {
+  animation: motion-shimmer 2s ease-in-out infinite;
+}
+
+.motion-accent-ring {
+  animation: motion-accent-ring 2s ease-in-out infinite;
+}
+
+.help-slide-in {
+  animation: motion-slide-panel-right var(--motion-base) var(--motion-ease-liquid) both;
+}
+
+/* Stagger delays — liquid cascade */
+.motion-delay-1 { animation-delay: 0.05s; }
+.motion-delay-2 { animation-delay: 0.1s; }
+.motion-delay-3 { animation-delay: 0.15s; }
+.motion-delay-4 { animation-delay: 0.2s; }
+.motion-delay-5 { animation-delay: 0.28s; }
+.motion-delay-6 { animation-delay: 0.36s; }
+
+/* ── Hover lift (transform only — no shadow animation) ───────── */
+
+.hv-lift {
+  transition: transform var(--motion-fast) var(--motion-ease-liquid),
+    opacity var(--motion-fast) ease;
+  will-change: transform;
+}
+
+.hv-lift:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+.hv-lift:active {
+  transform: translate3d(0, 0, 0) scale3d(0.98, 0.98, 1);
+  transition-duration: 0.08s;
+}
+
+/* ── Workspace view crossfade ──────────────────────────────────── */
+
+.workspace-view-router {
+  position: relative;
+  contain: layout style;
+}
+
+.workspace-view-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  animation: motion-view-enter 0.32s var(--motion-ease-liquid) both;
+}
+
+/* ── Sidebar — width clip + icon rail (collapsed shows centered icons) ── */
+
+.workspace-sidebar-desktop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: var(--sidebar-collapsed);
+  width: var(--sidebar-collapsed);
+  height: 100dvh;
+  overflow: hidden;
+  z-index: 150;
+  border-right: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.8) inset, 4px 0 24px rgba(0, 0, 0, 0.04);
+  transition: width var(--motion-base) var(--motion-ease-liquid);
+}
+
+.workspace-sidebar-desktop.is-expanded,
+.workspace-sidebar-desktop.is-touch-pinned {
+  width: var(--sidebar-expanded);
+  min-width: var(--sidebar-expanded);
+}
+
+.workspace-sidebar-rail {
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 8px;
+  box-sizing: border-box;
+}
+
+.workspace-sidebar-desktop.is-expanded .workspace-sidebar-rail,
+.workspace-sidebar-desktop.is-touch-pinned .workspace-sidebar-rail {
+  padding: 20px 14px;
+}
+
+.workspace-sidebar-top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.workspace-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+}
+
+.workspace-sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  height: 40px;
+  padding: 0 4px;
+  min-width: 0;
+  border-radius: 10px;
+}
+
+.workspace-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.workspace-sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--color-on-surface-variant, #444748);
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.2s var(--motion-ease-liquid), border-color 0.2s, color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+.workspace-sidebar-nav-item.is-active {
+  font-weight: 600;
+  background: rgba(255, 68, 0, 0.08);
+  border-color: rgba(255, 68, 0, 0.2);
+  color: #ff4400;
+}
+
+.workspace-sidebar-nav-item.is-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.workspace-sidebar-nav-item svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+/* Collapsed: center icons inside the narrow strip */
+.workspace-sidebar-desktop.is-collapsed .workspace-sidebar-header {
+  justify-content: center;
+}
+
+.workspace-sidebar-desktop.is-collapsed .workspace-sidebar-logo {
+  justify-content: center;
+  padding: 0;
+  width: 40px;
+}
+
+.workspace-sidebar-desktop.is-collapsed .workspace-sidebar-nav-item {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  margin-inline: auto;
+  justify-content: center;
+}
+
+.workspace-sidebar-desktop.is-collapsed .workspace-sidebar-footer {
+  align-items: center;
+}
+
+.workspace-sidebar-desktop.is-collapsed .workspace-sidebar-user {
+  justify-content: center;
+  padding: 0;
+  width: 40px;
+}
+
+.workspace-sidebar-desktop.is-collapsed .workspace-sidebar-utilities {
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  gap: 6px;
+}
+
+.workspace-sidebar-footer {
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.workspace-sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  height: 40px;
+  padding: 0 4px;
+  border-radius: 10px;
+}
+
+.workspace-sidebar-utilities {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+
+.workspace-sidebar-utilities button {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  color: var(--color-on-surface-variant, #444748);
+  transition: background 0.15s var(--motion-ease-liquid), border-color 0.15s;
+}
+
+.workspace-sidebar-label {
+  opacity: 1;
+  max-width: 140px;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.2s var(--motion-ease-out), max-width 0.26s var(--motion-ease-liquid);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.workspace-sidebar-desktop.is-collapsed .workspace-sidebar-label {
+  opacity: 0;
+  max-width: 0;
+  pointer-events: none;
+}
+
+.workspace-sidebar-section-label {
+  max-height: 20px;
+  opacity: 1;
+  font-family: var(--font-mono-code, monospace);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  color: #79747e;
+  font-weight: 700;
+  padding: 0 8px 4px;
+  transition: opacity 0.15s ease, max-height 0.25s var(--motion-ease-liquid);
+  overflow: hidden;
+}
+
+.workspace-sidebar-desktop.is-collapsed .workspace-sidebar-section-label {
+  max-height: 0;
+  opacity: 0;
+  padding: 0;
+}
+
+/* Lighter glass */
+.workspace-sidebar-desktop.apple-glass {
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+}
+
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  .workspace-sidebar-desktop.apple-glass {
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+  }
+}
+
+/* ── Settings tab content ────────────────────────────────────── */
+
+.settings-tab-panel {
+  animation: motion-fade-up 0.26s var(--motion-ease-liquid) both;
+}
+
+/* ── Performance helpers ───────────────────────────────────────── */
+
+.content-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+}
+
+.gpu-promote {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* ── Landing page utilities ────────────────────────────────────── */
+
+.nav-link {
+  font-size: 12px;
+  transition: color var(--motion-fast) var(--motion-ease-out);
+}
+
+.lang-active {
+  background: var(--color-background);
+  border-color: var(--color-museum-gray);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.landing-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 500px;
+}
+
+/* ── Liquid hover (index.css override) ───────────────────────── */
+
+.liquid-hover {
+  transition: background var(--motion-slow) var(--motion-ease-smooth),
+    transform var(--motion-fast) var(--motion-ease-liquid);
+}
+
+.liquid-hover:hover {
+  transform: translate3d(0, -1px, 0);
+}
+
+/* ── Touch overlay bounce enter ────────────────────────────────── */
+
+@keyframes ui-scale-in {
+  from {
+    opacity: 0;
+    transform: scale3d(0.94, 0.94, 1) translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
+  }
+}
+
+.ui-dialog {
+  animation: ui-scale-in 0.3s var(--motion-ease-spring) both;
+}
+
+/* ── Reduced motion ────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .workspace-sidebar-rail {
+    transition: none !important;
+  }
+
+  .workspace-sidebar-desktop {
+    transition: none !important;
+  }
+
+  .hv-lift:hover {
+    transform: none;
+  }
+}

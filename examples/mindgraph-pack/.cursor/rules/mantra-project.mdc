@@ -1,0 +1,7 @@
+---
+description: MindGraph grounding
+globs: ["**/*"]
+alwaysApply: true
+---
+
+Read .agent/INDEX.md. Follow build-order. Entities: [object Object], [object Object], [object Object], [object Object], [object Object], [object Object]

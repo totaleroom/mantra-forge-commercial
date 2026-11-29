@@ -1,0 +1,139 @@
+/**
+ * Mantra Forge design tokens — shared visual language for Mantra AI Dashboard
+ */
+:root,
+[data-forge-ui] {
+  --forge-primary: #ff4400;
+  --forge-primary-container: rgba(255, 68, 0, 0.08);
+  --forge-primary-subtle: rgba(255, 68, 0, 0.14);
+  --forge-navy: #1c1b1b;
+  --forge-on-surface: #1c1b1b;
+  --forge-on-surface-variant: #444748;
+  --forge-background: #fcf9f8;
+  --forge-surface: #ffffff;
+  --forge-surface-low: #f6f3f2;
+  --forge-surface-container: #f0eded;
+  --forge-outline: #79747e;
+  --forge-outline-variant: #cac4d0;
+  --forge-success: #34a853;
+  --forge-error: #ea4335;
+  --forge-warning: #b45309;
+  --forge-info: #1a73e8;
+  --forge-radius-sm: 6px;
+  --forge-radius-md: 8px;
+  --forge-radius-lg: 12px;
+  --forge-header-h: 56px;
+  --forge-bottom-nav-h: 68px;
+  --forge-text-xs: 0.75rem;
+  --forge-text-sm: 0.8125rem;
+  --forge-text-base: 0.875rem;
+  --forge-text-lg: 1rem;
+  --forge-text-xl: 1.125rem;
+  --forge-text-2xl: 1.25rem;
+}
+
+[data-forge-ui] {
+  font-size: var(--forge-text-base);
+  color: var(--forge-on-surface);
+  background: var(--forge-background);
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-forge-ui] .forge-eyebrow {
+  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-size: var(--forge-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--forge-outline);
+}
+
+[data-forge-ui] .forge-title {
+  font-family: var(--font-display), 'Hanken Grotesk', sans-serif;
+  font-size: var(--forge-text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--forge-navy);
+  line-height: 1.25;
+}
+
+[data-forge-ui] .forge-subtitle {
+  font-size: var(--forge-text-sm);
+  color: var(--forge-on-surface-variant);
+  line-height: 1.5;
+}
+
+[data-forge-ui] .forge-card {
+  background: var(--forge-surface);
+  border: 1px solid var(--forge-outline-variant);
+  border-radius: var(--forge-radius-lg);
+  box-shadow: 0 1px 2px rgba(28, 27, 27, 0.04);
+}
+
+[data-forge-ui] .forge-nav-active {
+  background: var(--forge-primary-container);
+  color: var(--forge-primary);
+  border: 1px solid var(--forge-primary-subtle);
+}
+
+[data-forge-ui] .forge-grid-bg {
+  background-size: 32px 32px;
+  background-image:
+    linear-gradient(to right, #f0eded 1px, transparent 1px),
+    linear-gradient(to bottom, #f0eded 1px, transparent 1px);
+}
+
+[data-forge-ui] .forge-input {
+  background: var(--forge-surface);
+  border: 1px solid var(--forge-outline-variant);
+  border-radius: var(--forge-radius-md);
+  color: var(--forge-on-surface);
+}
+
+[data-forge-ui] .forge-input:focus {
+  outline: none;
+  border-color: var(--forge-navy);
+  box-shadow: 0 0 0 3px var(--forge-primary-container);
+}
+
+[data-forge-ui] .forge-chat-inbound {
+  background: var(--forge-surface);
+  border: 1px solid var(--forge-outline-variant);
+  color: var(--forge-on-surface);
+}
+
+[data-forge-ui] .forge-chat-outbound {
+  background: var(--forge-navy);
+  color: #fff;
+}
+
+[data-forge-ui] .forge-chat-ai {
+  background: var(--forge-primary-container);
+  border: 1px solid var(--forge-primary-subtle);
+  color: var(--forge-on-surface);
+}
+
+[data-forge-ui] .forge-badge {
+  font-size: var(--forge-text-xs);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--forge-primary-container);
+  color: var(--forge-primary);
+}
+
+.museum-grid {
+  background-size: 32px 32px;
+  background-image:
+    linear-gradient(to right, #f5f5f5 1px, transparent 1px),
+    linear-gradient(to bottom, #f5f5f5 1px, transparent 1px);
+}
+
+.artifact-scroll::-webkit-scrollbar {
+  height: 4px;
+  width: 4px;
+}
+.artifact-scroll::-webkit-scrollbar-thumb {
+  background: #cac4d0;
+  border-radius: 999px;
+}

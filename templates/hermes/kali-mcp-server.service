@@ -1,0 +1,19 @@
+# Local Kali MCP API fallback on Hermes VPS (when no separate Kali VM).
+# Install: sudo cp templates/hermes/kali-mcp-server.service /etc/systemd/system/
+#          sudo systemctl daemon-reload && sudo systemctl enable --now kali-mcp-server
+[Unit]
+Description=Kali MCP API server (local fallback on Hermes VPS)
+After=network.target
+
+[Service]
+Type=simple
+User=hermes
+Group=hermes
+WorkingDirectory=/home/hermes/.hermes/tools/mcp-kali-server
+Environment=API_PORT=5000
+ExecStart=/home/hermes/.hermes/tools/mcp-kali-server/.venv/bin/python3 /home/hermes/.hermes/tools/mcp-kali-server/server.py --ip 127.0.0.1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

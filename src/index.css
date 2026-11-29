@@ -1,0 +1,225 @@
+@import "tailwindcss";
+@import "./styles/motion.css";
+@import "./styles/touch.css";
+@import "./styles/product-ui.css";
+
+@theme {
+  --color-primary: #FF4400; /* B2B Action Orange */
+  --color-primary-accent: #FF5511;
+  --color-secondary: #444748;
+  --color-on-secondary: #ffffff;
+  --color-on-background: #1c1b1b; /* Deep Navy */
+  --color-background: #fcf9f8; /* Warm White */
+  --color-surface: #fcf9f8;
+  --color-surface-container: #f0eded;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-high: #e9e4e1;
+  --color-museum-gray: #eae7e7;
+  --color-liquid-chrome: #eae7e7;
+  --color-ambient-glow: rgba(255, 68, 0, 0.08);
+  --color-error: #ea4335;
+  --color-error-text: #b91c1c;
+  --color-error-container: rgba(234, 67, 53, 0.08);
+  --color-success: #34a853;
+  --color-success-text: #15803d;
+  --color-success-container: rgba(52, 168, 83, 0.12);
+  --color-warning: #b45309;
+  --color-warning-text: #9a3412;
+  --color-info-text: #1d4ed8;
+  --color-purple-text: #6d28d9;
+  --color-primary-container: rgba(255, 68, 0, 0.08);
+  --color-on-surface: #1c1b1b;
+  --color-on-surface-variant: #444748;
+  --color-outline: #79747e;
+  --color-outline-variant: #cac4d0;
+  
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display-xl: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-headline-lg: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-body-md: "Inter", system-ui, sans-serif;
+  --font-body-sm: "Inter", system-ui, sans-serif;
+  --font-mono-code: "JetBrains Mono", ui-monospace, monospace;
+  --font-label-caps: "Inter", system-ui, sans-serif;
+  
+  --spacing-element-gap: 24px;
+  --spacing-gutter-grid: 24px;
+  --spacing-container-max: 1280px;
+  --spacing-margin-page: 5vw;
+  --spacing-section-gap: 120px;
+  
+  --radius-DEFAULT: 0.25rem; /* 4px */
+  --radius-lg: 0.5rem; /* 8px */
+  --radius-xl: 0.75rem; /* 12px */
+}
+
+/* Custom layout rules and patterns to match Museum Modernist design system */
+.grid-pattern {
+  background-size: 32px 32px;
+  background-image:
+    linear-gradient(to right, #F5F5F5 1px, transparent 1px),
+    linear-gradient(to bottom, #F5F5F5 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse at center, black 0%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 0%, transparent 80%);
+}
+
+.museum-grid {
+  background-size: 32px 32px;
+  background-image:
+    linear-gradient(to right, #F5F5F5 1px, transparent 1px),
+    linear-gradient(to bottom, #F5F5F5 1px, transparent 1px);
+}
+
+.liquid-border {
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+              linear-gradient(135deg, #E2E2E2, #FFFFFF, #E2E2E2) border-box;
+  border: 2px solid transparent;
+}
+
+.ambient-focus:focus-within {
+  box-shadow: 0 0 40px rgba(255, 81, 18, 0.15);
+}
+
+.liquid-hover {
+  background: linear-gradient(135deg, #1a1c1c 0%, #1a1c1c 100%);
+}
+
+.liquid-hover:hover {
+  background: linear-gradient(135deg, #5e5e5e 0%, #1a1c1c 100%);
+}
+
+/* Scrollbar customizations */
+.artifact-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+.artifact-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.artifact-scroll::-webkit-scrollbar-thumb {
+  background: #E2E2E2;
+  border-radius: 9999px;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-on-background);
+  font-family: var(--font-body-md);
+  margin: 0;
+  overflow-x: hidden;
+}
+
+/* Calm busy-state border (replaces rainbow aurora) */
+@keyframes accent-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 68, 0, 0.12); }
+  50% { box-shadow: 0 0 0 3px rgba(255, 68, 0, 0.06); }
+}
+
+.aurora-active {
+  border: 1.5px solid rgba(255, 68, 0, 0.45) !important;
+  background: var(--color-surface-container-lowest, #ffffff) !important;
+  animation: accent-pulse 2s ease-in-out infinite !important;
+  box-shadow: none !important;
+}
+
+@keyframes scanning-glow {
+  0% { transform: translateY(-100%); opacity: 0; }
+  10% { opacity: 0.35; }
+  90% { opacity: 0.35; }
+  100% { transform: translateY(300px); opacity: 0; }
+}
+
+.aurora-glow-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 68, 0, 0.08),
+    transparent
+  );
+  animation: scanning-glow 2.5s ease-in-out infinite;
+  pointer-events: none;
+  filter: blur(4px);
+  z-index: 5;
+}
+
+/* AI Pill recommendation hint — subtle, not pulsing orange */
+@keyframes ai-pulse-glow {
+  0%, 100% {
+    border-color: rgba(255, 68, 0, 0.28);
+  }
+  50% {
+    border-color: rgba(255, 68, 0, 0.45);
+  }
+}
+
+.ai-pill-glow,
+.forge-tag-pill--ai-hint {
+  animation: ai-pulse-glow 2.5s infinite ease-in-out;
+  background: rgba(255, 68, 0, 0.04) !important;
+  border: 1px dashed rgba(255, 68, 0, 0.32) !important;
+  color: var(--product-on-surface, #1c1b1b) !important;
+}
+
+.glass {
+  background: var(--color-surface-container-lowest, #ffffff);
+  border: 1px solid var(--color-museum-gray, #eae7e7);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.05);
+}
+
+/* Neutral panel scrollbar (calm; accent reserved for CTAs) */
+.orange-scroll,
+.product-scroll {
+  scrollbar-color: var(--color-outline-variant, #cac4d0) transparent;
+}
+
+@supports not (scrollbar-color: auto) {
+  .orange-scroll::-webkit-scrollbar,
+  .product-scroll::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .orange-scroll::-webkit-scrollbar-track,
+  .product-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .orange-scroll::-webkit-scrollbar-thumb,
+  .product-scroll::-webkit-scrollbar-thumb {
+    background: var(--color-outline-variant, #cac4d0);
+    border-radius: 9999px;
+  }
+  .orange-scroll::-webkit-scrollbar-thumb:hover,
+  .product-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--color-outline, #79747e);
+  }
+}
+
+/* Native accessible modal dialog */
+dialog.studio-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+}
+
+dialog.studio-dialog::backdrop {
+  background: rgba(28, 27, 27, 0.36);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-active,
+  .aurora-glow-overlay,
+  .ai-pill-glow,
+  .forge-tag-pill--ai-hint {
+    animation: none !important;
+  }
+}
+

@@ -1,0 +1,46 @@
+# Mantra Forge — Cline Rules
+
+## Project: MANTRA FORGE CONTEXT ENGINE
+
+Multi-tenant BYOK SaaS app that generates structured AI context packs for developers.
+
+## Stack
+- React (Vite) + Hono.js + Prisma + SQLite + Better-Auth + Polar.sh
+
+## ABSOLUTE RULES (Never Break)
+
+1. **Multi-tenant isolation**: Filter ALL workspace queries with `workspaceId`
+2. **Cookie signing**: All auth cookies = `<token>.<HMAC-SHA256-signature>` 
+3. **SQLite write safety**: Use `prisma.$transaction`, never parallel writes
+4. **Package discipline**: Only use packages in `package.json`
+5. **Admin bypass**: `admin@mantra.com` = unlimited access, skip all tier checks
+
+## Feature Gates
+```
+Free tier  → 2 docs, no tag selection, no MCP
+Pro tier   → 12 files, full tags, history
+Team tier  → 15 files, MCP console, all features  
+Admin      → Everything unlimited
+```
+
+## Emergency Access
+- Ctrl+Shift+A → Admin bypass modal
+- Email: admin@mantra.com | Pass: MantraForge2026!
+- Generates HMAC-signed admin session
+
+## MCP Integration
+- Server at `/api/mcp` (SSE transport)
+- Connect with: `Authorization: Bearer <session-token>`
+
+## File Map
+```
+server/routes/admin.ts    → Admin (admin@mantra.com whitelisted)
+server/routes/mcp-sse.ts  → MCP server
+server/routes/auth.ts     → Auth + bypass
+prisma/schema.prisma      → DB schema (source of truth)  
+src/App.jsx               → React frontend
+AGENT.md                  → Full AI instructions
+```
+
+## If You're Stuck
+Read AGENT.md. Keep it minimal. Don't hallucinate packages.

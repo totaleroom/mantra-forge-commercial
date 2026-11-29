@@ -1,0 +1,14 @@
+---
+description: Aura Desk architectural grounding and build protocol
+globs: ["**/*"]
+alwaysApply: true
+---
+
+## Strict Agent Execution Protocol
+1. **Single Source of Truth**: Read `.agent/INDEX.md` and `AGENT_HANDOFF.md` before generating or modifying code.
+2. **Phase Execution**: Follow `.agent/build-order/00–03` in sequence. Do not skip phases without verifying exit criteria.
+3. **Multi-Tenancy**: All DB queries and mutations MUST include `workspaceId` filtering.
+4. **Handoff Protocol**: Before concluding a session or yielding turn, summarize state and open blockers per the A2A protocol in `AGENT_HANDOFF.md`.
+5. **No Hallucinated Packages**: Do not add dependencies without checking `package.json`.
+
+Entities: Tenant, User, Contact, Conversation, Message, KnowledgeDocument, BotConfig

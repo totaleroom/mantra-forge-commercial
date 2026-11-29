@@ -1,0 +1,11 @@
+---
+description: Mantra Forge project grounding rules
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# Grounding protocol
+1. Read .agent/INDEX.md before structural changes
+2. Schema changes require updating .agent/data/schema.md first
+3. Multi-tenant: filter all DB queries by workspaceId
+4. No placeholder code — ship compilable TypeScript

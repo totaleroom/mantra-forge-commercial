@@ -1,0 +1,42 @@
+services:
+  mantra-forge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - "3000"
+    networks:
+      - dokploy-network
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=${DATABASE_URL:-file:/app/data/mantra.db?connection_limit=8&socket_timeout=10000}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env or Dokploy environment}
+      - BETTER_AUTH_URL=${BETTER_AUTH_URL:-https://mantraroom.my.id}
+      - PUBLIC_SITE_URL=${PUBLIC_SITE_URL:-https://mantraroom.my.id}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://mantraroom.my.id}
+      - TRUSTED_ORIGINS=${TRUSTED_ORIGINS:-https://mantraroom.my.id}
+      - AUTO_BOOTSTRAP_ADMIN=${AUTO_BOOTSTRAP_ADMIN:-false}
+      - SUPERADMIN_EMAILS=${SUPERADMIN_EMAILS:-yuradhyan@gmail.com}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.mantra-forge.rule=Host(`mantraroom.my.id`)"
+      - "traefik.http.routers.mantra-forge.entrypoints=websecure"
+      - "traefik.http.routers.mantra-forge.tls=true"
+      - "traefik.http.routers.mantra-forge.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.mantra-forge-http.rule=Host(`mantraroom.my.id`)"
+      - "traefik.http.routers.mantra-forge-http.entrypoints=web"
+      - "traefik.http.routers.mantra-forge-http.middlewares=mantra-https-redirect"
+      - "traefik.http.middlewares.mantra-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.services.mantra-forge.loadbalancer.server.port=3000"
+    volumes:
+      - mantra_db_data:/app/data
+
+volumes:
+  mantra_db_data:
+
+networks:
+  dokploy-network:
+    external: true

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>The Forge - Vibecoder</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&amp;family=Geist:wght@400&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "inverse-primary": "#ffb59f",
+                        "on-secondary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "surface-container-lowest": "#ffffff",
+                        "on-secondary-fixed-variant": "#474747",
+                        "inverse-on-surface": "#f0f1f1",
+                        "on-tertiary-fixed-variant": "#464747",
+                        "secondary": "#5e5e5e",
+                        "on-surface-variant": "#5c4038",
+                        "secondary-container": "#e2e2e2",
+                        "error-container": "#ffdad6",
+                        "liquid-chrome": "#E2E2E2",
+                        "outline": "#907066",
+                        "tertiary-fixed-dim": "#c7c6c6",
+                        "on-tertiary-container": "#fefcfc",
+                        "on-secondary-fixed": "#1b1b1b",
+                        "primary-container": "#d63d00",
+                        "ambient-glow": "rgba(255, 81, 18, 0.15)",
+                        "on-background": "#1a1c1c",
+                        "surface-tint": "#af3100",
+                        "background": "#f9f9f9",
+                        "primary": "#ab2f00",
+                        "error": "#ba1a1a",
+                        "secondary-fixed": "#e2e2e2",
+                        "on-secondary-container": "#646464",
+                        "surface-variant": "#e2e2e2",
+                        "outline-variant": "#e5beb3",
+                        "primary-fixed-dim": "#ffb59f",
+                        "tertiary-container": "#747474",
+                        "on-surface": "#1a1c1c",
+                        "primary-fixed": "#ffdbd1",
+                        "secondary-fixed-dim": "#c6c6c6",
+                        "on-primary-fixed": "#3a0a00",
+                        "surface-container-highest": "#e2e2e2",
+                        "surface-container": "#eeeeee",
+                        "on-primary": "#ffffff",
+                        "on-tertiary": "#ffffff",
+                        "surface-container-low": "#f3f3f4",
+                        "on-error": "#ffffff",
+                        "on-primary-fixed-variant": "#862300",
+                        "surface": "#f9f9f9",
+                        "on-primary-container": "#fffbff",
+                        "tertiary": "#5c5c5c",
+                        "museum-gray": "#F5F5F5",
+                        "surface-container-high": "#e8e8e8",
+                        "surface-dim": "#dadada",
+                        "surface-bright": "#f9f9f9",
+                        "tertiary-fixed": "#e3e2e2",
+                        "on-tertiary-fixed": "#1b1c1c",
+                        "inverse-surface": "#2f3131"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "element-gap": "24px",
+                        "gutter-grid": "32px",
+                        "container-max": "1440px",
+                        "margin-page": "5vw",
+                        "section-gap": "160px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["EB Garamond", "serif"],
+                        "body-md": ["Geist", "sans-serif"],
+                        "headline-lg": ["EB Garamond", "serif"],
+                        "display-xl": ["EB Garamond", "serif"],
+                        "mono-code": ["JetBrains Mono", "monospace"],
+                        "label-caps": ["JetBrains Mono", "monospace"],
+                        "body-sm": ["Geist", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+                        "display-xl": ["80px", { "lineHeight": "88px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+                        "mono-code": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .grid-pattern {
+            background-size: 32px 32px;
+            background-image:
+                linear-gradient(to right, #F5F5F5 1px, transparent 1px),
+                linear-gradient(to bottom, #F5F5F5 1px, transparent 1px);
+            mask-image: radial-gradient(ellipse at center, black 0%, transparent 80%);
+        }
+        .liquid-border {
+            background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+                        linear-gradient(135deg, #E2E2E2, #FFFFFF, #E2E2E2) border-box;
+            border: 2px solid transparent;
+        }
+        .ambient-focus:focus-within {
+            box-shadow: 0 0 40px rgba(255, 81, 18, 0.15);
+        }
+        .particle {
+            position: absolute;
+            background: radial-gradient(circle, rgba(255,81,18,0.4) 0%, rgba(255,81,18,0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            mix-blend-mode: multiply;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex selection:bg-primary-fixed selection:text-on-primary-fixed overflow-x-hidden">
+<!-- TopNavBar (Mobile Only) -->
+<nav class="md:hidden fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl border-b border-museum-gray shadow-[0_0_40px_rgba(255,81,18,0.05)] px-margin-page py-6 flex justify-between items-center transition-transform duration-300">
+<div class="font-headline-lg-mobile tracking-tighter text-primary">Vibecoder</div>
+<div class="flex gap-4">
+<span class="material-symbols-outlined text-secondary hover:text-primary transition-colors duration-500 cursor-pointer">notifications</span>
+<span class="material-symbols-outlined text-secondary hover:text-primary transition-colors duration-500 cursor-pointer">keyboard_command_key</span>
+</div>
+</nav>
+<!-- SideNavBar (Desktop) -->
+<aside class="hidden md:flex flex-col h-screen w-72 bg-surface border-r border-museum-gray py-10 px-8 gap-element-gap fixed left-0 top-0 z-40">
+<div class="mb-8">
+<h1 class="font-headline-lg text-primary tracking-tighter mb-1">Vibecoder</h1>
+<p class="font-mono-code text-mono-code text-secondary">v2.026.0</p>
+</div>
+<nav class="flex-1 flex flex-col gap-4">
+<!-- Active Tab -->
+<a class="flex items-center gap-4 px-4 py-3 bg-ambient-glow rounded-xl text-primary font-bold shadow-[0_0_15px_rgba(255,81,18,0.2)] transition-all duration-500" href="#">
+<span class="material-symbols-outlined">token</span>
+<span class="font-label-caps text-label-caps uppercase">The Forge</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-3 text-on-secondary-fixed-variant hover:bg-museum-gray rounded-xl transition-all duration-500" href="#">
+<span class="material-symbols-outlined">museum</span>
+<span class="font-label-caps text-label-caps uppercase">Artifacts</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-3 text-on-secondary-fixed-variant hover:bg-museum-gray rounded-xl transition-all duration-500" href="#">
+<span class="material-symbols-outlined">confirmation_number</span>
+<span class="font-label-caps text-label-caps uppercase">The Ticket</span>
+</a>
+</nav>
+<button class="w-full bg-on-background text-on-secondary font-mono-code text-mono-code py-3 rounded-lg hover:bg-liquid-chrome hover:text-on-background transition-colors duration-500 mt-auto mb-8 relative overflow-hidden group">
+<span class="relative z-10">New Artifact</span>
+<div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+</button>
+<div class="flex flex-col gap-4 mt-auto pt-8 border-t border-museum-gray">
+<a class="flex items-center gap-4 px-4 py-2 text-on-secondary-fixed-variant hover:bg-museum-gray rounded-xl transition-all duration-500" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-caps text-label-caps uppercase">Settings</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-2 text-on-secondary-fixed-variant hover:bg-museum-gray rounded-xl transition-all duration-500" href="#">
+<span class="material-symbols-outlined">help_outline</span>
+<span class="font-label-caps text-label-caps uppercase">Support</span>
+</a>
+</div>
+</aside>
+<!-- Main Canvas -->
+<main class="flex-1 md:ml-72 min-h-screen relative pt-24 md:pt-0">
+<!-- Subtle Grid Pattern Background -->
+<div class="absolute inset-0 grid-pattern pointer-events-none z-0"></div>
+<div class="max-w-container-max mx-auto px-margin-page py-section-gap relative z-10 flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
+<div class="text-center mb-16 max-w-2xl">
+<h2 class="font-display-xl text-display-xl text-on-background mb-6">Drop the vision here.</h2>
+<p class="font-headline-lg text-headline-lg text-secondary italic">We forge the rest.</p>
+</div>
+<!-- The Forge Input Area -->
+<div class="w-full max-w-4xl relative group">
+<!-- Ambient glow container -->
+<div class="absolute -inset-1 bg-gradient-to-r from-transparent via-ambient-glow to-transparent rounded-[2rem] opacity-0 group-focus-within:opacity-100 blur-xl transition-opacity duration-1000"></div>
+<div class="relative bg-surface/60 backdrop-blur-2xl rounded-[2rem] liquid-border p-2 ambient-focus transition-all duration-500">
+<textarea class="w-full h-48 bg-transparent border-none resize-none focus:ring-0 font-body-md text-body-md p-6 placeholder-secondary/50 text-on-background" placeholder="Describe the context pack, data models, or interface requirements..."></textarea>
+<div class="flex justify-between items-center px-6 pb-4 pt-2 border-t border-museum-gray/50 mt-2">
+<div class="flex gap-2">
+<button class="w-8 h-8 rounded-full border border-museum-gray flex items-center justify-center text-secondary hover:text-primary hover:border-primary/30 transition-colors">
+<span class="material-symbols-outlined" style="font-size: 18px;">attach_file</span>
+</button>
+<button class="w-8 h-8 rounded-full border border-museum-gray flex items-center justify-center text-secondary hover:text-primary hover:border-primary/30 transition-colors">
+<span class="material-symbols-outlined" style="font-size: 18px;">mic</span>
+</button>
+</div>
+<button class="bg-on-background text-on-secondary font-mono-code text-mono-code px-8 py-3 rounded-lg hover:bg-liquid-chrome hover:text-on-background transition-all duration-500 shadow-lg flex items-center gap-2 group">
+                            Ignite Protocol
+                            <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Particle Synthesis Animation Container -->
+<div class="absolute -bottom-10 left-1/2 -translate-x-1/2 w-64 h-24 overflow-visible pointer-events-none opacity-0 transition-opacity duration-500 group-focus-within:opacity-100" id="particle-container">
+<!-- Particles generated by JS -->
+</div>
+</div>
+<!-- Recent Prompts / Chips -->
+<div class="mt-16 flex flex-wrap justify-center gap-4 max-w-3xl">
+<span class="font-mono-code text-label-caps uppercase px-4 py-2 bg-museum-gray/50 rounded-full border border-transparent hover:border-outline-variant hover:bg-surface cursor-pointer transition-all duration-300">Authentication Flow</span>
+<span class="font-mono-code text-label-caps uppercase px-4 py-2 bg-museum-gray/50 rounded-full border border-transparent hover:border-outline-variant hover:bg-surface cursor-pointer transition-all duration-300">User Settings Data Model</span>
+<span class="font-mono-code text-label-caps uppercase px-4 py-2 bg-museum-gray/50 rounded-full border border-transparent hover:border-outline-variant hover:bg-surface cursor-pointer transition-all duration-300">Dashboard UI Tokens</span>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden fixed bottom-0 w-full z-50 bg-surface/90 backdrop-blur-xl border-t border-museum-gray pb-safe flex justify-around items-center px-4 py-3">
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<div class="bg-ambient-glow p-1 rounded-lg">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">token</span>
+</div>
+<span class="font-label-caps text-[10px] uppercase font-bold">The Forge</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-secondary" href="#">
+<span class="material-symbols-outlined">museum</span>
+<span class="font-label-caps text-[10px] uppercase">Artifacts</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-secondary" href="#">
+<span class="material-symbols-outlined">confirmation_number</span>
+<span class="font-label-caps text-[10px] uppercase">The Ticket</span>
+</a>
+</nav>
+<script>
+        // Simple particle effect for the 'Synthesis' animation
+        const container = document.getElementById('particle-container');
+        const textarea = document.querySelector('textarea');
+        let particleInterval;
+
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.classList.add('particle');
+            
+            // Randomize properties
+            const size = Math.random() * 40 + 20; // 20px - 60px
+            const startX = Math.random() * 100; // % width
+            const duration = Math.random() * 2 + 2; // 2s - 4s
+            
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+            particle.style.left = `${startX}%`;
+            particle.style.bottom = '0px';
+            particle.style.opacity = '0';
+            particle.style.transform = 'translateY(0) scale(0.5)';
+            
+            container.appendChild(particle);
+            
+            // Animate
+            const animation = particle.animate([
+                { transform: 'translateY(0) scale(0.5)', opacity: 0 },
+                { opacity: 0.8, offset: 0.2 },
+                { transform: `translateY(-${Math.random() * 50 + 50}px) scale(1.5)`, opacity: 0 }
+            ], {
+                duration: duration * 1000,
+                easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+                fill: 'forwards'
+            });
+            
+            animation.onfinish = () => particle.remove();
+        }
+
+        textarea.addEventListener('input', () => {
+            if (!particleInterval) {
+                // Create a burst initially
+                for(let i=0; i<5; i++) setTimeout(createParticle, i*100);
+            }
+            clearTimeout(particleInterval);
+            createParticle();
+            particleInterval = setTimeout(() => {
+                particleInterval = null;
+            }, 500);
+        });
+    </script>
+</body></html>

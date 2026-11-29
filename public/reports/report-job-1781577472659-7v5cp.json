@@ -1,0 +1,1329 @@
+{
+  "id": "job-1781577472659-7v5cp",
+  "type": "static",
+  "status": "running",
+  "progress": 80,
+  "params": {
+    "targetUrl": "http://localhost:5173",
+    "duration": 8000,
+    "prompt": "Explain any security flaws or logic bugs found.",
+    "aiModel": "byok",
+    "aiTemperature": 0.7
+  },
+  "results": {
+    "staticReport": {
+      "summary": {
+        "totalFilesScanned": 918,
+        "errors": 125,
+        "warnings": 38,
+        "infos": 0
+      },
+      "findings": [
+        {
+          "file": "README.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 158,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "BETTER_AUTH_SECRET=\"rahasia_otentikasi_anda\""
+        },
+        {
+          "file": "README.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 159,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "POLAR_WEBHOOK_SECRET=\"rahasia_webhook_polar_anda\""
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\cli.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 586,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) { }"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\cli.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 597,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) { }"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\cli.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 704,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) { }"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\autostart.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 73,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (err) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\autostart.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 107,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\autostart.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 207,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\autostart.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 228,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 19,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 102,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 155,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 159,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "try { return { mod: require(path.join(runtimeDir, \"systray2\")).default, isV2: true }; } catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 162,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "try { return { mod: require(\"systray2\").default, isV2: true }; } catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 164,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "try { return { mod: require(\"systray\").default, isV2: false }; } catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 166,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "try { return { mod: require(path.join(runtimeDir, \"systray\")).default, isV2: false }; } catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 185,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 259,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "try { instance.kill(); } catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 267,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 272,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "const gracefulQuit = () => { try { instance.kill(true); } catch (e) {} };"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 273,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "const closeIpc = () => { try { instance.kill(false); } catch (e) {} };"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 289,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "setTimeout(() => { try { process.kill(proc.pid, 0); proc.kill(\"SIGTERM\"); } catch (e) {} }, 800);"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\tray.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 290,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "setTimeout(() => { try { process.kill(proc.pid, 0); proc.kill(\"SIGKILL\"); } catch (e) {} }, 1600);"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\trayWin.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 57,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\trayWin.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 78,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\cli\\src\\cli\\tray\\trayWin.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 81,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "try { psProcess.kill(); } catch (e) {}"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 40,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this-to-random-string\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 41,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export INITIAL_PASSWORD=\"your-secure-password\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 157,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e JWT_SECRET=\"your-secure-secret-change-this\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 158,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e INITIAL_PASSWORD=\"your-secure-password\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 323,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"generated-secret-here\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\faq.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 213,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\features\\combos.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 366,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 192,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 388,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 408,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e JWT_SECRET=\"your-secure-secret\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\getting-started\\quick-start.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 121,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\integration\\codex.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 22,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 55,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 75,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 136,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "openai_api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 153,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 169,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "openai.api_key = \"your-api-key-from-dashboard\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 201,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\en\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 227,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 40,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this-to-random-string\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 41,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export INITIAL_PASSWORD=\"your-secure-password\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 157,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e JWT_SECRET=\"your-secure-secret-change-this\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 158,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e INITIAL_PASSWORD=\"your-secure-password\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 323,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"generated-secret-here\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\faq.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 213,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\features\\combos.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 366,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 192,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 388,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 408,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e JWT_SECRET=\"your-secure-secret\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\getting-started\\quick-start.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 121,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\integration\\codex.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 22,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 55,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 75,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 136,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "openai_api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 153,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 169,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "openai.api_key = \"your-api-key-from-dashboard\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 201,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\es\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 227,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 40,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this-to-random-string\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 41,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export INITIAL_PASSWORD=\"your-secure-password\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 157,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e JWT_SECRET=\"your-secure-secret-change-this\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 158,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e INITIAL_PASSWORD=\"your-secure-password\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 323,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"generated-secret-here\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\faq.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 213,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\features\\combos.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 366,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 192,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 388,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 408,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e JWT_SECRET=\"your-secure-secret\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\getting-started\\quick-start.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 121,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\integration\\codex.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 22,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 55,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 75,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 136,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "openai_api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 153,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 169,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "openai.api_key = \"your-api-key-from-dashboard\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 201,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\ja\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 227,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 40,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this-to-random-string\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 41,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export INITIAL_PASSWORD=\"your-secure-password\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 157,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e JWT_SECRET=\"your-secure-secret-change-this\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 158,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e INITIAL_PASSWORD=\"your-secure-password\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 323,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"generated-secret-here\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\faq.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 213,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\features\\combos.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 366,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 192,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 388,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 408,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e JWT_SECRET=\"your-secure-secret\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\getting-started\\quick-start.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 121,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\integration\\codex.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 22,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 55,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 75,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 136,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "openai_api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 153,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 169,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "openai.api_key = \"your-api-key-from-dashboard\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 201,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\vi\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 227,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 40,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this-to-random-string\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 41,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export INITIAL_PASSWORD=\"your-secure-password\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 157,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e JWT_SECRET=\"your-secure-secret-change-this\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 158,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e INITIAL_PASSWORD=\"your-secure-password\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\deployment\\cloud.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 323,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"generated-secret-here\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\faq.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 213,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\features\\combos.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 366,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 192,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 388,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\getting-started\\installation.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 408,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "-e JWT_SECRET=\"your-secure-secret\" \\"
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\getting-started\\quick-start.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 121,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\integration\\codex.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 22,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 55,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 75,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 136,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "openai_api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 153,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 169,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "openai.api_key = \"your-api-key-from-dashboard\""
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 201,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\gitbook\\content\\zh-CN\\integration\\other-tools.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 227,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "api_key=\"your-api-key-from-dashboard\","
+        },
+        {
+          "file": "scratch\\9router_repo\\i18n\\README.ja-JP.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 886,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\i18n\\README.ja-JP.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 954,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this\""
+        },
+        {
+          "file": "scratch\\9router_repo\\i18n\\README.ja-JP.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 962,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export API_KEY_SECRET=\"endpoint-proxy-api-key-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\i18n\\README.ru.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 889,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\i18n\\README.ru.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 965,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export API_KEY_SECRET=\"endpoint-proxy-api-key-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\i18n\\README.vi.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 888,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\i18n\\README.vi.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 964,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export API_KEY_SECRET=\"endpoint-proxy-api-key-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\i18n\\README.zh-CN.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 886,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\i18n\\README.zh-CN.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 954,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this\""
+        },
+        {
+          "file": "scratch\\9router_repo\\i18n\\README.zh-CN.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 962,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export API_KEY_SECRET=\"endpoint-proxy-api-key-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\open-sse\\config\\providers.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 62,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "clientSecret: \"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\""
+        },
+        {
+          "file": "scratch\\9router_repo\\open-sse\\config\\providers.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 68,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "clientSecret: \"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\""
+        },
+        {
+          "file": "scratch\\9router_repo\\open-sse\\config\\providers.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 92,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "clientSecret: \"4Z3YjXycVsQvyGF1etiNlIBB4RsqSDtW\","
+        },
+        {
+          "file": "scratch\\9router_repo\\open-sse\\config\\providers.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 113,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "clientSecret: \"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\""
+        },
+        {
+          "file": "scratch\\9router_repo\\open-sse\\services\\usage.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 38,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "clientSecret: \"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\","
+        },
+        {
+          "file": "scratch\\9router_repo\\README.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 962,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\README.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 1030,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this\""
+        },
+        {
+          "file": "scratch\\9router_repo\\README.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 1038,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export API_KEY_SECRET=\"endpoint-proxy-api-key-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\README.zh-CN.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 959,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export OPENAI_API_KEY=\"your-9router-api-key\""
+        },
+        {
+          "file": "scratch\\9router_repo\\README.zh-CN.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 1027,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export JWT_SECRET=\"your-secure-secret-change-this\""
+        },
+        {
+          "file": "scratch\\9router_repo\\README.zh-CN.md",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 1035,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "export API_KEY_SECRET=\"endpoint-proxy-api-key-secret\""
+        },
+        {
+          "file": "scratch\\9router_repo\\src\\app\\api\\proxy-pools\\vercel-deploy\\route.js",
+          "ruleId": "security/unvalidated-body",
+          "severity": "warning",
+          "line": 1,
+          "message": "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution."
+        },
+        {
+          "file": "scratch\\9router_repo\\src\\lib\\oauth\\constants\\oauth.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 46,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "clientSecret: \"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\","
+        },
+        {
+          "file": "scratch\\9router_repo\\src\\lib\\oauth\\constants\\oauth.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 85,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "clientSecret: \"4Z3YjXycVsQvyGF1etiNlIBB4RsqSDtW\","
+        },
+        {
+          "file": "scratch\\9router_repo\\src\\lib\\oauth\\constants\\oauth.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 98,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "clientSecret: \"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\","
+        },
+        {
+          "file": "scratch\\9router_repo\\tests\\unit\\embeddings.cloud.test.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 70,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "const VALID_API_KEY = \"sk-mach01-key01-ab12cd34\"; // new format shape"
+        },
+        {
+          "file": "scratch\\9router_repo\\tests\\unit\\embeddings.cloud.test.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 91,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "apiKey: \"sk-openai-provider-key\","
+        },
+        {
+          "file": "scratch\\9router_repo\\tests\\unit\\perplexity-web.test.js",
+          "ruleId": "security/hardcoded-secret",
+          "severity": "error",
+          "line": 234,
+          "message": "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          "snippet": "credentials: { apiKey: \"my-session-token\" },"
+        },
+        {
+          "file": "scratch\\find_previous_content.js",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 29,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "server\\lib\\staticAnalysis.ts",
+          "ruleId": "security/eval-usage",
+          "severity": "error",
+          "line": 94,
+          "message": "Avoid using unsafe eval() function which leads to remote code execution vulnerabilities.",
+          "snippet": "message: \"Avoid using unsafe eval() function which leads to remote code execution vulnerabilities.\","
+        },
+        {
+          "file": "server\\mcp.ts",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 138,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "server\\routes\\admin.ts",
+          "ruleId": "security/unvalidated-body",
+          "severity": "warning",
+          "line": 1,
+          "message": "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution."
+        },
+        {
+          "file": "server\\routes\\auth.ts",
+          "ruleId": "security/unvalidated-body",
+          "severity": "warning",
+          "line": 1,
+          "message": "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution."
+        },
+        {
+          "file": "server\\routes\\billing.ts",
+          "ruleId": "security/unvalidated-body",
+          "severity": "warning",
+          "line": 1,
+          "message": "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution."
+        },
+        {
+          "file": "server\\routes\\chatbot.ts",
+          "ruleId": "security/unvalidated-body",
+          "severity": "warning",
+          "line": 1,
+          "message": "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution."
+        },
+        {
+          "file": "server\\routes\\mcp-sse.ts",
+          "ruleId": "security/unvalidated-body",
+          "severity": "warning",
+          "line": 1,
+          "message": "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution."
+        },
+        {
+          "file": "server\\routes\\packs.ts",
+          "ruleId": "security/unvalidated-body",
+          "severity": "warning",
+          "line": 1,
+          "message": "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution."
+        },
+        {
+          "file": "server\\routes\\presets.ts",
+          "ruleId": "security/unvalidated-body",
+          "severity": "warning",
+          "line": 1,
+          "message": "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution."
+        },
+        {
+          "file": "server\\routes\\reflection.ts",
+          "ruleId": "security/unvalidated-body",
+          "severity": "warning",
+          "line": 1,
+          "message": "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution."
+        },
+        {
+          "file": "server\\routes\\telemetry.ts",
+          "ruleId": "security/unvalidated-body",
+          "severity": "warning",
+          "line": 1,
+          "message": "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution."
+        },
+        {
+          "file": "src\\components\\MantraAudioEngine.jsx",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 165,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        },
+        {
+          "file": "src\\components\\MantraAudioEngine.jsx",
+          "ruleId": "style/empty-catch",
+          "severity": "warning",
+          "line": 216,
+          "message": "Empty catch block suppresses errors. Log or handle the exception properly.",
+          "snippet": "} catch (e) {}"
+        }
+      ]
+    },
+    "aiExplanation": "Failed to generate AI analysis: Gemini requires API key"
+  },
+  "logs": [
+    "[09.37.52] Job initialized.",
+    "[09.37.52] Starting diagnostic execution type: STATIC",
+    "[09.37.52] Running static analysis scanner...",
+    "[09.37.54] Static analysis scan complete. Scanned 918 files. Found 125 errors, 38 warnings.",
+    "[09.37.54] Requesting AI analysis explanation using model: byok...",
+    "[09.37.54] AI execution failed: Gemini requires API key"
+  ],
+  "createdAt": "2026-06-16T02:37:52.676Z"
+}

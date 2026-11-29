@@ -1,0 +1,386 @@
+datasource db {
+  provider  = "sqlite"
+  url       = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ════════════════════════════════════════════════════════════
+// BETTER-AUTH SCHEMA
+// ════════════════════════════════════════════════════════════
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  name               String?
+  emailVerified      Boolean   @default(false)
+  image              String?
+  role               String    @default("member") // "admin" | "member"
+  subscriptionTier   String    @default("free") // "free" | "pro" | "team"
+  subscriptionStatus String    @default("active") // "active" | "canceled" | "past_due"
+  memberType         String    @default("free") // "free" | "team"
+  mcpToken           String?   @unique
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  memberships   Member[]
+  presets       Preset[]
+  intentProfile UserIntentProfile?
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verification")
+}
+
+// ════════════════════════════════════════════════════════════
+// APP & SAAS SCHEMA
+// ════════════════════════════════════════════════════════════
+
+model Workspace {
+  id                 String        @id @default(cuid())
+  name               String
+  ownerId            String
+  subscriptionTier   String        @default("free") // "free" | "pro" | "team"
+  subscriptionStatus String        @default("active") // "active" | "canceled" | "past_due"
+  memberType         String        @default("free") // "free" | "team"
+  polarCustomerId    String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  members            Member[]
+  packs              ContextPack[]
+  whatsappContacts   WhatsAppContact[]
+
+  @@map("workspace")
+}
+
+model Member {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  role        String    @default("member") // "owner" | "admin" | "member"
+  joinedAt    DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, workspaceId])
+  @@index([userId, workspaceId])
+  @@map("member")
+}
+
+model ContextPack {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  projectName String
+  oneLiner    String
+  mode        String   // "app" | "agent"
+  idea        String
+  preferences String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  expiresAt   DateTime?
+
+  files       GeneratedFile[]
+
+  @@index([workspaceId])
+  @@index([workspaceId, createdAt])
+  @@index([expiresAt])
+  @@map("context_pack")
+}
+
+model GeneratedFile {
+  id        String      @id @default(cuid())
+  packId    String
+  pack      ContextPack @relation(fields: [packId], references: [id], onDelete: Cascade)
+  branch    String      @default("main")
+  key       String      // e.g. "ai_context", "cursorrules", "schema_ts"
+  filename  String      // e.g. "AI_CONTEXT.md", ".cursorrules", "schema.ts"
+  content   String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([packId, branch])
+  @@map("generated_file")
+}
+
+model Preset {
+  id          String   @id @default(cuid())
+  name        String
+  mode        String   @default("app")
+  tags        String   // JSON string of selected tags
+  monorepo    String   @default("no")
+  vpsRam      String   @default("")
+  extApis     String   @default("")
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@map("preset")
+}
+
+model LearningFeedback {
+  id               String   @id @default(cuid())
+  projectName      String
+  fileKey          String
+  rating           Int?     // 1-5 rating
+  userEdits        String?  // stores the diff/modifications made by the user
+  validationErrors String?  // JSON stringified errors
+  success          Boolean  @default(true)
+  /// Multi-tenant isolation — required for learning queries
+  workspaceId      String?
+  userId           String?
+  /// User comment (feedback cards, onboarding guidance)
+  comment          String?
+  /// Source channel: onboarding | post_generate | post_edit | chatbot | handover | feedback_card
+  source           String?
+  createdAt        DateTime @default(now())
+
+  @@index([fileKey, createdAt])
+  @@index([workspaceId, fileKey, createdAt])
+  @@index([userId, createdAt])
+  @@index([source, createdAt])
+  @@map("learning_feedback")
+}
+
+/// Captured user intent from onboarding / handover — avoids inferring goals from heuristics alone.
+model UserIntentProfile {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  workspaceId String?
+  /// creator | developer | handover_leaver | handover_receiver
+  persona     String
+  /// JSON map of questionId -> user answer (explicit, not guessed)
+  answers     String
+  goals       String?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([persona])
+  @@map("user_intent_profile")
+}
+
+/// Knowledge handover session (e.g. resigning employee → veteran).
+model HandoverSession {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  createdByUserId String
+  projectName     String
+  /// leaver | receiver
+  role            String
+  /// drafting | ready | verified | archived
+  status          String   @default("drafting")
+  leaverAnswers   String   // JSON — explicit Q&A from leaver
+  receiverNotes   String?
+  codeSnapshot    String?  // minimal code excerpt JSON { path: content }
+  docSnapshot     String?  // handover doc or pack excerpt
+  verifyReport    String?  // JSON from handoverVerifier
+  packLocalId     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([workspaceId, createdAt])
+  @@index([createdByUserId])
+  @@map("handover_session")
+}
+
+model GenerationLog {
+  id           String   @id @default(cuid())
+  idea         String
+  mode         String   // "app" | "agent"
+  tags         String   // JSON string of active/custom tags
+  rawResponse  String?  // Raw AI recommendation or generation metadata
+  status       String   // "success" | "failure"
+  errorMessage String?
+  latencyMs    Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("generation_log")
+}
+
+// ════════════════════════════════════════════════════════════
+// PLATFORM DOCUMENTATION & WIKI
+// ════════════════════════════════════════════════════════════
+
+model DocPage {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  category  String   // operations | wiki | learning-center
+  audience  String   @default("all") // all | team | admin
+  content   String
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category, published])
+  @@map("doc_page")
+}
+
+model ChangelogEntry {
+  id          String   @id @default(cuid())
+  version     String
+  title       String
+  body        String
+  category    String   @default("release") // release | feature | fix | docs
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([publishedAt])
+  @@map("changelog_entry")
+}
+
+// ════════════════════════════════════════════════════════════
+// SYSTEM EVENT LOG (errors, warnings, client crashes)
+// ════════════════════════════════════════════════════════════
+
+model SystemEvent {
+  id          String   @id @default(cuid())
+  level       String   // error | warn | info
+  source      String   // server | client | api | generation | docs | auth
+  message     String
+  stack       String?
+  path        String?
+  userId      String?
+  workspaceId String?
+  fingerprint String?
+  metadata    String?  // JSON string
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([level, createdAt])
+  @@index([source, createdAt])
+  @@index([fingerprint, createdAt])
+  @@map("system_event")
+}
+
+// ════════════════════════════════════════════════════════════
+// WHATSAPP (GoWA bridge — multi-tenant SaaS hub)
+// ════════════════════════════════════════════════════════════
+
+// SaaS product registered on shared GOWA infrastructure (not tied to one domain).
+model WhatsAppTenant {
+  id                  String   @id @default(cuid())
+  slug                String   @unique // e.g. mantraroom, my-other-saas
+  name                String
+  siteUrl             String
+  brandName           String?
+  gowaDeviceId        String?  // optional GOWA multi-device scope
+  webhookForwardUrl   String?  // external SaaS inbound URL (optional)
+  webhookSecret       String?  // per-tenant HMAC secret
+  obsidianVaultPath   String?
+  screeningConfigPath String?
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  contacts WhatsAppContact[]
+  inbound  WhatsAppInbound[]
+
+  @@map("whatsapp_tenant")
+}
+
+model WhatsAppContact {
+  id                String           @id @default(cuid())
+  tenantId          String
+  tenant            WhatsAppTenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workspaceId       String
+  workspace         Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId            String?
+  phone             String           // E.164 digits only, e.g. 628123456789
+  jid               String?          // cached 628123456789@s.whatsapp.net
+  displayName       String?
+  notifyPayments    Boolean          @default(true)
+  notifyTierChanges Boolean          @default(true)
+  optedIn           Boolean          @default(false)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@unique([tenantId, workspaceId, phone])
+  @@index([tenantId])
+  @@index([workspaceId])
+  @@index([phone])
+  @@map("whatsapp_contact")
+}
+
+model WhatsAppInbound {
+  id           String          @id @default(cuid())
+  tenantId     String?
+  tenant       WhatsAppTenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  workspaceId  String?
+  jid          String
+  body         String
+  status       String          @default("pending") // pending | screened | replied | scheduled | ignored
+  scheduledAt  DateTime?
+  obsidianPath String?
+  metadata     String?         // JSON
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([tenantId, status])
+  @@index([workspaceId, status])
+  @@index([jid, createdAt])
+  @@map("whatsapp_inbound")
+}
+
+

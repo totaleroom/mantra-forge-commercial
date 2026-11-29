@@ -1,0 +1,5 @@
+# Merge into ~/.hermes/config.yaml under mcp_servers:
+gowa:
+  url: http://127.0.0.1:3080/mcp
+  headers:
+    Authorization: "Basic REPLACE_WITH_BASE64_ADMIN_PASS"

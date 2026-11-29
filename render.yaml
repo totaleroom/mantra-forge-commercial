@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: mantra-forge-api
+    env: node
+    plan: free
+    region: singapore # Matches your Supabase AP-Southeast-2 region roughly
+    buildCommand: npm install --legacy-peer-deps --include=dev && npx prisma@5.22.0 generate && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_DATABASE_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        sync: false
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
