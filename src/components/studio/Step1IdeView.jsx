@@ -11,6 +11,10 @@ import {
   AlertCircle,
   RefreshCw,
 } from 'lucide-react';
+import {
+  StudioAsciiReveal,
+  Step1QuestionsAsciiSkeleton,
+} from './ui/StudioAsciiSkeletons';
 
 export default function Step1IdeView({
   prompt = '',
@@ -169,73 +173,81 @@ export default function Step1IdeView({
         </div>
       )}
 
-      {/* Dynamic Opening Questions Rendered by BYOK Model */}
-      {questions.length > 0 && (
-        <div className="w-full bg-surface-container-lowest border border-museum-gray rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between gap-2 border-b border-museum-gray/60 pb-2.5">
-            <span className="text-xs font-body-md font-bold text-on-background">
-              Pertanyaan Awal dari {initialQuestionsData?.model || 'BYOK AI'}
-            </span>
-            {initialQuestionsData?.detectedDomain && (
-              <span className="text-[11px] font-mono-code px-2 py-0.5 rounded bg-primary/10 text-primary">
-                {initialQuestionsData.detectedDomain}
-              </span>
-            )}
-          </div>
+      {/* Dynamic Opening Questions Rendered by BYOK Model with ASCII Reveal Skeleton */}
+      {(isGeneratingInitial || questions.length > 0) && (
+        <StudioAsciiReveal loading={isGeneratingInitial} preset="decode" className="w-full">
+          {isGeneratingInitial ? (
+            <Step1QuestionsAsciiSkeleton />
+          ) : (
+            <div className="w-full bg-surface-container-lowest border border-museum-gray rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+              <div className="flex items-center justify-between gap-2 border-b border-museum-gray/60 pb-2.5">
+                <span className="text-xs font-body-md font-bold text-on-background">
+                  Pertanyaan Awal dari {initialQuestionsData?.model || 'BYOK AI'}
+                </span>
+                {initialQuestionsData?.detectedDomain && (
+                  <span data-ascii="fade" className="text-[11px] font-mono-code px-2 py-0.5 rounded bg-primary/10 text-primary">
+                    {initialQuestionsData.detectedDomain}
+                  </span>
+                )}
+              </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {questions.map((q) => {
-              const value = initialAnswers[q.id] || '';
-              return (
-                <div
-                  key={q.id}
-                  className="p-3.5 rounded-xl bg-surface-container border border-museum-gray space-y-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-mono-code uppercase tracking-wide px-2 py-0.5 rounded bg-surface-container-lowest border border-museum-gray text-primary font-semibold">
-                      {q.label || q.id}
-                    </span>
-                  </div>
-                  <p className="text-xs font-body-md font-semibold text-on-background leading-snug">
-                    {q.question}
-                  </p>
-                  {Array.isArray(q.suggestedAnswers) && q.suggestedAnswers.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {q.suggestedAnswers.map((opt) => {
-                        const active = value === opt;
-                        const isRec = q.recommendedOption && q.recommendedOption === opt;
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => onInitialAnswerChange?.(q.id, opt)}
-                            className={`px-2 py-1 rounded-lg text-[11px] font-body-md border transition-colors cursor-pointer ${
-                              active
-                                ? 'bg-primary text-white border-primary font-semibold'
-                                : isRec
-                                ? 'bg-emerald-50 border-emerald-200 text-emerald-900 hover:border-emerald-400'
-                                : 'bg-surface-container-lowest border-museum-gray text-secondary hover:text-on-background'
-                            }`}
-                            title={isRec ? 'Rekomendasi awal arsitek' : undefined}
-                          >
-                            {isRec ? `★ ${opt}` : opt}
-                          </button>
-                        );
-                      })}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {questions.map((q) => {
+                  const value = initialAnswers[q.id] || '';
+                  return (
+                    <div
+                      key={q.id}
+                      data-ascii="surface"
+                      className="p-3.5 rounded-xl bg-surface-container border border-museum-gray space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono-code uppercase tracking-wide px-2 py-0.5 rounded bg-surface-container-lowest border border-museum-gray text-primary font-semibold">
+                          {q.label || q.id}
+                        </span>
+                      </div>
+                      <p className="text-xs font-body-md font-semibold text-on-background leading-snug">
+                        {q.question}
+                      </p>
+                      {Array.isArray(q.suggestedAnswers) && q.suggestedAnswers.length > 0 && (
+                        <div data-ascii="skip" className="flex flex-wrap gap-1.5">
+                          {q.suggestedAnswers.map((opt) => {
+                            const active = value === opt;
+                            const isRec = q.recommendedOption && q.recommendedOption === opt;
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => onInitialAnswerChange?.(q.id, opt)}
+                                className={`px-2 py-1 rounded-lg text-[11px] font-body-md border transition-colors cursor-pointer ${
+                                  active
+                                    ? 'bg-primary text-white border-primary font-semibold'
+                                    : isRec
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900 hover:border-emerald-400'
+                                    : 'bg-surface-container-lowest border-museum-gray text-secondary hover:text-on-background'
+                                }`}
+                                title={isRec ? 'Rekomendasi awal arsitek' : undefined}
+                              >
+                                {isRec ? `★ ${opt}` : opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <input
+                        data-ascii="skip"
+                        type="text"
+                        value={value}
+                        onChange={(e) => onInitialAnswerChange?.(q.id, e.target.value)}
+                        placeholder={q.placeholder || 'Tulis jawaban spesifik...'}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-museum-gray bg-surface-container-lowest text-xs text-on-background outline-none focus:border-primary"
+                      />
                     </div>
-                  )}
-                  <input
-                    type="text"
-                    value={value}
-                    onChange={(e) => onInitialAnswerChange?.(q.id, e.target.value)}
-                    placeholder={q.placeholder || 'Tulis jawaban spesifik...'}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-museum-gray bg-surface-container-lowest text-xs text-on-background outline-none focus:border-primary"
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </StudioAsciiReveal>
       )}
 
       {/* Main Project Prompt Card */}

@@ -536,3 +536,14 @@
     transform: none;
   }
 }
+
+/* ── ASCII Reveal Warm Light Theme Tokens ─────────────────────── */
+
+.mantra-ascii-theme {
+  --ascii-accent: #FF4400;
+  --ascii-flash: #FF4400;
+  --ascii-skeleton: #747878;
+  --ascii-glyph: #5c5f61;
+  --ascii-surface: #fcf9f8;
+  --ascii-font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}

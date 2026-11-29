@@ -14,6 +14,12 @@ import {
   AlertCircle,
   RefreshCw,
 } from 'lucide-react';
+import { AsciiSkeleton } from 'ascii-reveal';
+import {
+  StudioAsciiReveal,
+  Step2GrillAsciiSkeleton,
+  Step2PrdAsciiSkeleton,
+} from './ui/StudioAsciiSkeletons';
 
 const CATEGORY_META = {
   architecture: { label: 'Architecture', icon: Layers, color: 'text-amber-800', bg: 'bg-amber-50 border-amber-200' },
@@ -190,17 +196,10 @@ export default function Step2SocraticView({
       )}
 
       {activeTab === 'questions' ? (
-        isGeneratingSocratic ? (
-          <div className="bg-surface-container-lowest border border-museum-gray rounded-2xl p-10 flex flex-col items-center justify-center text-center space-y-3">
-            <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm font-body-md font-semibold text-on-background">
-              Model BYOK sedang menyusun pertanyaan Socratic...
-            </p>
-            <p className="text-xs text-secondary max-w-md">
-              Menganalisis ide, entitas domain, batas keamanan, dan strategi data Anda.
-            </p>
-          </div>
-        ) : !currentQ ? (
+        <StudioAsciiReveal loading={isGeneratingSocratic} preset="decode">
+          {isGeneratingSocratic ? (
+            <Step2GrillAsciiSkeleton />
+          ) : !currentQ ? (
           <div className="bg-surface-container-lowest border border-museum-gray rounded-2xl p-8 flex flex-col items-center justify-center text-center space-y-4">
             <Brain className="w-8 h-8 text-primary" />
             <div className="space-y-1">
@@ -233,6 +232,14 @@ export default function Step2SocraticView({
             role="tabpanel"
             className="bg-surface-container-lowest border border-museum-gray rounded-2xl p-4 sm:p-6 space-y-6 shadow-md"
           >
+            {isDeepeningGrill && (
+              <div className="p-3 rounded-xl border border-primary/25 bg-primary/5 space-y-1.5">
+                <div className="text-xs font-semibold text-primary">
+                  Menyusun pertanyaan pendalaman Grill-Me Putaran 2...
+                </div>
+                <AsciiSkeleton variant="scan" lines={1} widths={[92]} />
+              </div>
+            )}
             {/* Progress Bar & Quick Jump Pills */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between text-xs font-body-md gap-2 flex-wrap">
@@ -308,6 +315,7 @@ export default function Step2SocraticView({
                     <button
                       key={opt.value}
                       type="button"
+                      data-ascii="surface"
                       onClick={() => handleSelectOption(opt.value)}
                       className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer flex items-start gap-3 ${
                         isSelected
@@ -361,7 +369,7 @@ export default function Step2SocraticView({
             </div>
 
             {/* Footer Controls */}
-            <div className="pt-4 border-t border-museum-gray/60 flex items-center justify-between gap-3 flex-wrap">
+            <div data-ascii="skip" className="pt-4 border-t border-museum-gray/60 flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -410,7 +418,8 @@ export default function Step2SocraticView({
               </div>
             </div>
           </div>
-        )
+          )}
+        </StudioAsciiReveal>
       ) : (
         <div
           role="tabpanel"
@@ -436,20 +445,19 @@ export default function Step2SocraticView({
             </button>
           </div>
 
-          {isGeneratingPrd ? (
-            <div className="py-12 flex flex-col items-center justify-center text-center space-y-2">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              <p className="text-xs font-medium text-secondary">Menyusun PRD Markdown dari hasil diskusi...</p>
-            </div>
-          ) : (
-            <textarea
-              rows={14}
-              value={generatedPrd}
-              onChange={(e) => onPrdChange?.(e.target.value)}
-              placeholder="Klik Generate / Regenerasi PRD via BYOK atau tulis PRD Markdown Anda..."
-              className="w-full p-4 rounded-xl border border-museum-gray bg-surface-container font-mono-code text-xs leading-relaxed text-on-background outline-none focus:border-primary"
-            />
-          )}
+          <StudioAsciiReveal loading={isGeneratingPrd} preset="blueprint">
+            {isGeneratingPrd ? (
+              <Step2PrdAsciiSkeleton />
+            ) : (
+              <textarea
+                rows={14}
+                value={generatedPrd}
+                onChange={(e) => onPrdChange?.(e.target.value)}
+                placeholder="Klik Generate / Regenerasi PRD via BYOK atau tulis PRD Markdown Anda..."
+                className="w-full p-4 rounded-xl border border-museum-gray bg-surface-container font-mono-code text-xs leading-relaxed text-on-background outline-none focus:border-primary"
+              />
+            )}
+          </StudioAsciiReveal>
 
           <div className="pt-2 flex items-center justify-between gap-3 flex-wrap">
             <button

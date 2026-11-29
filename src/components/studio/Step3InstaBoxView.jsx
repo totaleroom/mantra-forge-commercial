@@ -13,6 +13,10 @@ import {
 import ArchitectureGraphView from './ArchitectureGraphView';
 import SandboxFrame from './SandboxFrame';
 import StudioCodeEditorView from './StudioCodeEditorView';
+import {
+  StudioAsciiReveal,
+  Step3SynthesisAsciiSkeleton,
+} from './ui/StudioAsciiSkeletons';
 
 const SUB_TABS = [
   { id: 'split', label: 'Split View', icon: Columns },
@@ -55,7 +59,7 @@ export default function Step3InstaBoxView({
   return (
     <div className="flex-1 w-full h-full flex flex-col overflow-hidden">
       {/* Human Checkpoint Gate Banner */}
-      <div className="shrink-0 bg-surface-container border-b border-museum-gray px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div data-ascii="skip" className="shrink-0 bg-surface-container border-b border-museum-gray px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
             <ShieldAlert className="w-4 h-4" />
@@ -175,76 +179,74 @@ export default function Step3InstaBoxView({
         </div>
       )}
 
-      {/* Main Body */}
-      {isBuilding ? (
-        <div className="flex-1 flex items-center justify-center p-6 bg-background">
-          <div className="max-w-md w-full rounded-2xl border border-museum-gray bg-surface-container-lowest p-6 text-center space-y-3 shadow-sm">
-            <div className="mx-auto w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-            <h3 className="text-sm font-bold text-on-background font-display-xl">
-              Mensintesis Arsitektur, Living Docs &amp; Live Mockup
-            </h3>
-            <p className="text-xs text-secondary leading-relaxed">
-              Model BYOK sedang menyusun Project IR, skema Prisma, OpenAPI 3.1, dokumen handoff IDE, dan prototipe interaktif.
-            </p>
+      {/* Main Body with ASCII Reveal Skeleton Transition */}
+      <StudioAsciiReveal
+        loading={isBuilding}
+        preset="blueprint"
+        className="flex-1 w-full flex flex-col overflow-hidden min-h-0"
+      >
+        {isBuilding ? (
+          <Step3SynthesisAsciiSkeleton />
+        ) : activeSubTab === 'code' ? (
+          <div role="tabpanel" className="flex-1 w-full overflow-hidden">
+            <StudioCodeEditorView files={studioFiles} onFilesChange={onStudioFilesChange} validation={validation} />
           </div>
-        </div>
-      ) : activeSubTab === 'code' ? (
-        <div role="tabpanel" className="flex-1 w-full overflow-hidden">
-          <StudioCodeEditorView files={studioFiles} onFilesChange={onStudioFilesChange} validation={validation} />
-        </div>
-      ) : (
-        <div role="tabpanel" className="flex-1 w-full grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-          {/* Left: Interactive DAG Architecture View */}
-          {(activeSubTab === 'split' || activeSubTab === 'dag') && (
-            <div
-              className={`h-full border-r border-museum-gray bg-surface flex flex-col overflow-hidden ${
-                activeSubTab === 'split' ? 'lg:col-span-5' : 'lg:col-span-12'
-              }`}
-            >
-              <div className="shrink-0 px-4 py-2 bg-surface-container-lowest border-b border-museum-gray flex items-center justify-between text-xs font-body-md">
-                <span className="font-semibold text-on-background flex items-center gap-1.5">
-                  <Workflow className="w-3.5 h-3.5 text-primary" />
-                  <span>Interactive Runtime DAG</span>
-                </span>
-                <span className="text-[11px] font-mono-code tabular-nums text-secondary">
-                  {nodeCount} Nodes • {edgeCount} Data Edges
-                </span>
+        ) : (
+          <div role="tabpanel" className="flex-1 w-full grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+            {/* Left: Interactive DAG Architecture View */}
+            {(activeSubTab === 'split' || activeSubTab === 'dag') && (
+              <div
+                data-ascii="surface"
+                className={`h-full border-r border-museum-gray bg-surface flex flex-col overflow-hidden ${
+                  activeSubTab === 'split' ? 'lg:col-span-5' : 'lg:col-span-12'
+                }`}
+              >
+                <div className="shrink-0 px-4 py-2 bg-surface-container-lowest border-b border-museum-gray flex items-center justify-between text-xs font-body-md">
+                  <span className="font-semibold text-on-background flex items-center gap-1.5">
+                    <Workflow className="w-3.5 h-3.5 text-primary" />
+                    <span>Interactive Runtime DAG</span>
+                  </span>
+                  <span className="text-[11px] font-mono-code tabular-nums text-secondary">
+                    {nodeCount} Nodes • {edgeCount} Data Edges
+                  </span>
+                </div>
+                <div className="flex-1 overflow-hidden relative">
+                  <ArchitectureGraphView
+                    floorplan={blueprint?.floorplan}
+                    contract={blueprint?.contract}
+                    isLoading={isBuilding}
+                  />
+                </div>
               </div>
-              <div className="flex-1 overflow-hidden relative">
-                <ArchitectureGraphView
-                  floorplan={blueprint?.floorplan}
-                  contract={blueprint?.contract}
-                  isLoading={isBuilding}
+            )}
+
+            {/* Right: Live InstaBox Sandbox Frame */}
+            {(activeSubTab === 'split' || activeSubTab === 'sandbox') && (
+              <div
+                data-ascii="fade"
+                className={`h-full bg-surface-container-lowest flex flex-col overflow-hidden ${
+                  activeSubTab === 'split' ? 'lg:col-span-7' : 'lg:col-span-12'
+                }`}
+              >
+                <SandboxFrame
+                  mockupHtml={mockupHtml}
+                  blueprint={blueprint}
+                  previewUrl={previewUrl}
+                  sandboxId={sandboxId}
+                  healthStatus={healthStatus}
+                  logs={executionLogs}
+                  onReset={onRestartSandbox}
+                  onBuildTrigger={onBuildTrigger}
+                  isBuilding={isBuilding}
+                  projectName={projectTitle}
+                  detectedArchetype={detectedArchetype}
+                  prompt={prompt}
                 />
               </div>
-            </div>
-          )}
-
-          {/* Right: Live InstaBox Sandbox Frame */}
-          {(activeSubTab === 'split' || activeSubTab === 'sandbox') && (
-            <div
-              className={`h-full bg-surface-container-lowest flex flex-col overflow-hidden ${
-                activeSubTab === 'split' ? 'lg:col-span-7' : 'lg:col-span-12'
-              }`}
-            >
-              <SandboxFrame
-                mockupHtml={mockupHtml}
-                blueprint={blueprint}
-                previewUrl={previewUrl}
-                sandboxId={sandboxId}
-                healthStatus={healthStatus}
-                logs={executionLogs}
-                onReset={onRestartSandbox}
-                onBuildTrigger={onBuildTrigger}
-                isBuilding={isBuilding}
-                projectName={projectTitle}
-                detectedArchetype={detectedArchetype}
-                prompt={prompt}
-              />
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </StudioAsciiReveal>
     </div>
   );
 }
