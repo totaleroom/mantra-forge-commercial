@@ -1,13 +1,21 @@
 import { Hono } from "hono";
-import { prisma } from "../auth.js";
+import { prisma, auth } from "../auth.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { isSuperAdminUser } from "../lib/superadmin.js";
 import { resolveUserTier } from "../lib/tierResolver.js";
 import { SEED_DOC_PAGES, SEED_CHANGELOG } from "../data/documentationSeed.js";
-import { logSystemEventSync } from "../lib/systemLogger.js";
 import { enqueueWrite } from "../lib/concurrency/writeQueue.js";
 
 export const docsRouter = new Hono<{ Variables: { user: any } }>();
+
+async function resolveOptionalUser(c: any): Promise<any | null> {
+  try {
+    const session = await (auth as any).api.getSession({ headers: c.req.raw.headers });
+    return session?.user ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /** Bump when SEED_DOC_PAGES / SEED_CHANGELOG content changes — triggers one upsert sync per process. */
 const DOCS_SEED_VERSION = "1.4.0";
@@ -96,44 +104,14 @@ export function warmDocsSeed(): void {
   });
 }
 
-function docsError(c: any, err: unknown, context: string) {
-  const message = err instanceof Error ? err.message : String(err);
-  const stack = err instanceof Error ? err.stack : undefined;
-  console.error(`[Docs] ${context}:`, message);
-  let userId: string | null = null;
-  try {
-    userId = c.get("user")?.id ?? null;
-  } catch {
-    // not authenticated
-  }
-  logSystemEventSync({
-    level: "error",
-    source: "docs",
-    message: `${context}: ${message}`,
-    stack: stack || null,
-    path: c.req.path,
-    userId,
-  });
-  if (message.includes("docPage") || message.includes("changelogEntry") || message.includes("does not exist")) {
-    return c.json(
-      {
-        error: "Documentation database not ready. Run: npm run db:push && npm run db:generate (restart dev server if EPERM).",
-        detail: message,
-      },
-      503,
-    );
-  }
-  return c.json({ error: message || "Internal server error" }, 500);
-}
+// GET /api/docs/pages — list published documentation pages (public for audience="all")
+docsRouter.get("/api/docs/pages", async (c) => {
+  const category = c.req.query("category");
+  const user = await resolveOptionalUser(c);
+  const userTier = user ? resolveUserTier(user) : "guest";
 
-// GET /api/docs/pages — list published documentation pages
-docsRouter.get("/api/docs/pages", authMiddleware, async (c) => {
   try {
-    const user = c.get("user");
     await ensureDocsSeeded();
-
-    const category = c.req.query("category");
-    const userTier = resolveUserTier(user);
 
     const pages = await prisma.docPage.findMany({
       where: {
@@ -155,15 +133,29 @@ docsRouter.get("/api/docs/pages", authMiddleware, async (c) => {
     const filtered = pages.filter((p) => canReadAudience(userTier, p.audience));
     return c.json({ pages: filtered, userTier });
   } catch (err) {
-    return docsError(c, err, "GET /api/docs/pages");
+    console.warn("[Docs] Falling back to static seed for GET /api/docs/pages:", err instanceof Error ? err.message : err);
+    const fallback = SEED_DOC_PAGES
+      .filter((p) => (!category || p.category === category) && canReadAudience(userTier, p.audience))
+      .map((p) => ({
+        id: p.slug,
+        slug: p.slug,
+        title: p.title,
+        category: p.category,
+        audience: p.audience,
+        sortOrder: p.sortOrder,
+        updatedAt: new Date().toISOString(),
+      }));
+    return c.json({ pages: fallback, userTier, fallback: true });
   }
 });
 
-// GET /api/docs/pages/:slug — full article content
-docsRouter.get("/api/docs/pages/:slug", authMiddleware, async (c) => {
+// GET /api/docs/pages/:slug — full article content (public for audience="all")
+docsRouter.get("/api/docs/pages/:slug", async (c) => {
+  const slug = c.req.param("slug");
+  const user = await resolveOptionalUser(c);
+  const userTier = user ? resolveUserTier(user) : "guest";
+
   try {
-    const user = c.get("user");
-    const slug = c.req.param("slug");
     await ensureDocsSeeded();
 
     const page = await prisma.docPage.findUnique({ where: { slug } });
@@ -171,14 +163,29 @@ docsRouter.get("/api/docs/pages/:slug", authMiddleware, async (c) => {
       return c.json({ error: "Not found" }, 404);
     }
 
-    const userTier = resolveUserTier(user);
     if (!canReadAudience(userTier, page.audience)) {
       return c.json({ error: "Forbidden — upgrade to Team tier" }, 403);
     }
 
     return c.json({ page });
   } catch (err) {
-    return docsError(c, err, "GET /api/docs/pages/:slug");
+    console.warn(`[Docs] Falling back to static seed for GET /api/docs/pages/${slug}:`, err instanceof Error ? err.message : err);
+    const seedPage = SEED_DOC_PAGES.find((p) => p.slug === slug);
+    if (!seedPage) {
+      return c.json({ error: "Not found" }, 404);
+    }
+    if (!canReadAudience(userTier, seedPage.audience)) {
+      return c.json({ error: "Forbidden — upgrade to Team tier" }, 403);
+    }
+    return c.json({
+      page: {
+        id: seedPage.slug,
+        ...seedPage,
+        published: true,
+        updatedAt: new Date().toISOString(),
+      },
+      fallback: true,
+    });
   }
 });
 
@@ -260,8 +267,8 @@ docsRouter.delete("/api/docs/pages/:slug", authMiddleware, async (c) => {
   return c.json({ success: true });
 });
 
-// GET /api/docs/changelog
-docsRouter.get("/api/docs/changelog", authMiddleware, async (c) => {
+// GET /api/docs/changelog — public release notes
+docsRouter.get("/api/docs/changelog", async (c) => {
   try {
     await ensureDocsSeeded();
 
@@ -271,7 +278,13 @@ docsRouter.get("/api/docs/changelog", authMiddleware, async (c) => {
 
     return c.json({ entries });
   } catch (err) {
-    return docsError(c, err, "GET /api/docs/changelog");
+    console.warn("[Docs] Falling back to static seed for GET /api/docs/changelog:", err instanceof Error ? err.message : err);
+    const entries = SEED_CHANGELOG.map((entry, idx) => ({
+      id: `seed-${idx}`,
+      ...entry,
+      publishedAt: entry.publishedAt || new Date().toISOString(),
+    }));
+    return c.json({ entries, fallback: true });
   }
 });
 

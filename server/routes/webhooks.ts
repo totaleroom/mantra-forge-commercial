@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import crypto from "crypto";
 import { applySubscriptionToUser } from "../lib/billingTier.js";
 import { deriveTierFromMayarPayload } from "../lib/mayar.js";
-import { notifyPaymentConfirmation } from "../lib/whatsapp/notifications.js";
 import { timingSafeEqualString } from "../lib/crypto.js";
 
 export const webhooksRouter = new Hono();
@@ -229,7 +228,6 @@ webhooksRouter.post("/api/webhooks/polar", async (c) => {
     }
 
     if (webhookId) markProcessed(webhookId);
-    void notifyPaymentConfirmation(email, tier as "free" | "pro" | "team", status);
     return c.json({ success: true, tier, status });
   } catch (err: any) {
     console.error("[Polar Webhook Error] Exception:", err.message);
@@ -325,7 +323,6 @@ webhooksRouter.post("/api/webhooks/mayar", async (c) => {
       return c.json({ error: result.reason }, 404);
     }
 
-    void notifyPaymentConfirmation(email, tier, "active");
     if (mayarDedupKey) markProcessed(`mayar:${mayarDedupKey}`);
     return c.json({ success: true, tier, status: "active" });
   } catch (err: unknown) {

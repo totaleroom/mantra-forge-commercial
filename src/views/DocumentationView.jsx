@@ -75,12 +75,39 @@ export default function DocumentationView({
   }, []);
 
   useEffect(() => {
-    loadIndex();
-  }, [loadIndex]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const [pagesRes, changelogRes] = await Promise.all([
+          fetchDocPages(),
+          fetchChangelog(),
+        ]);
+        if (!cancelled) {
+          setPages(pagesRes.pages || []);
+          setChangelog(changelogRes.entries || []);
+        }
+      } catch (e) {
+        if (!cancelled) setError(e.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const sectionPages = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return pages
+      .filter((p) => p.category === section)
+      .filter((p) => !q || p.title.toLowerCase().includes(q) || p.slug.includes(q));
+  }, [pages, section, search]);
+
+  const effectiveSlug = section === 'changelog'
+    ? null
+    : (activeSlug || sectionPages[0]?.slug || null);
 
   useEffect(() => {
-    if (section === 'changelog' || !activeSlug) {
-      setActivePage(null);
+    if (section === 'changelog' || !effectiveSlug) {
       return undefined;
     }
 
@@ -88,7 +115,7 @@ export default function DocumentationView({
     (async () => {
       setContentLoading(true);
       try {
-        const { page } = await fetchDocPage(activeSlug);
+        const { page } = await fetchDocPage(effectiveSlug);
         if (!cancelled) {
           setActivePage(page);
           if (page.category && page.category !== section) {
@@ -103,28 +130,16 @@ export default function DocumentationView({
     })();
 
     return () => { cancelled = true; };
-  }, [activeSlug]);
+  }, [effectiveSlug, section]);
 
-  const sectionPages = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return pages
-      .filter((p) => p.category === section)
-      .filter((p) => !q || p.title.toLowerCase().includes(q) || p.slug.includes(q));
-  }, [pages, section, search]);
+  const displayedPage = section === 'changelog' || !effectiveSlug ? null : activePage;
 
   const headings = useMemo(
-    () => (activePage?.content ? extractHeadings(activePage.content) : []),
-    [activePage?.content],
+    () => (displayedPage?.content ? extractHeadings(displayedPage.content) : []),
+    [displayedPage],
   );
 
-  const showWikiHero = section === 'wiki' && activeSlug === WIKI_INTRO_SLUG && activePage;
-
-  useEffect(() => {
-    if (section === 'changelog') return;
-    if (!activeSlug && sectionPages.length) {
-      setActiveSlug(sectionPages[0].slug);
-    }
-  }, [section, sectionPages, activeSlug]);
+  const showWikiHero = section === 'wiki' && effectiveSlug === WIKI_INTRO_SLUG && displayedPage;
 
   const handleSectionChange = (id) => {
     setSection(id);
@@ -187,7 +202,7 @@ export default function DocumentationView({
             </button>
           )}
           <button type="button" className="product-btn" onClick={onBack}>
-            ← Workspace
+            ← Studio
           </button>
         </div>
         <div className="docs-page-header__brand">
@@ -258,7 +273,7 @@ export default function DocumentationView({
             section={section}
             pages={sectionPages}
             allPages={pages}
-            activeSlug={activeSlug}
+            activeSlug={effectiveSlug}
             onSelect={handleSelectArticle}
             search={search}
             onSearchChange={setSearch}
@@ -283,7 +298,7 @@ export default function DocumentationView({
             <ChangelogTimeline entries={changelog} />
           ) : contentLoading ? (
             <div style={{ textAlign: 'center', padding: 60 }}><Spin size={28} /></div>
-          ) : activePage ? (
+          ) : displayedPage ? (
             <div className="docs-article-body" style={{ display: 'flex', gap: 24, maxWidth: 1100, margin: '0 auto' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 {showWikiHero && (
@@ -293,17 +308,17 @@ export default function DocumentationView({
                 {!showWikiHero && (
                   <div style={{ marginBottom: 24 }}>
                     <span className="product-eyebrow">
-                      {currentSectionMeta?.label?.toUpperCase()} · {activePage.slug}
+                      {currentSectionMeta?.label?.toUpperCase()} · {displayedPage.slug}
                     </span>
-                    {activePage.updatedAt && (
+                    {displayedPage.updatedAt && (
                       <span style={{ marginLeft: 12, fontSize: 12, color: C.outline }}>
-                        Updated {new Date(activePage.updatedAt).toLocaleDateString()}
+                        Updated {new Date(displayedPage.updatedAt).toLocaleDateString()}
                       </span>
                     )}
                   </div>
                 )}
 
-                <MarkdownContent content={activePage.content} hideH1={showWikiHero} onDocLink={handleDocLink} />
+                <MarkdownContent content={displayedPage.content} hideH1={showWikiHero} onDocLink={handleDocLink} />
               </div>
 
               {headings.length > 0 && (
@@ -379,14 +394,3 @@ function ChangelogTimeline({ entries }) {
     </div>
   );
 }
-
-const headerBtnStyle = {
-  padding: '7px 14px',
-  border: `1px solid ${C.outlineVar}`,
-  borderRadius: 8,
-  background: C.white,
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-  fontFamily: C.body,
-};

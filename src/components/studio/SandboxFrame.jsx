@@ -154,8 +154,8 @@ export default function SandboxFrame({
           {/* Health Badge */}
           <div>
             {(healthStatus === 'healthy' || isLive) && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono-code bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-mono-code bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                 200 OK LIVE
               </span>
             )}
@@ -293,13 +293,13 @@ export default function SandboxFrame({
 
             <iframe
               key={iframeKey}
-              src={previewUrl && previewUrl.startsWith('http') ? previewUrl : undefined}
-              srcDoc={!previewUrl || !previewUrl.startsWith('http') ? mockupHtml : undefined}
-              title="InstaBox Cloud Sandbox Preview"
+              src={hasRemotePreview ? previewUrl : undefined}
+              srcDoc={!hasRemotePreview ? mockupHtml : undefined}
+              title="Mantra Studio Sandboxed Preview"
               className="w-full h-full border-none bg-white"
               onLoad={() => setIsIframeLoading(false)}
               onError={() => setIsIframeLoading(false)}
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
+              sandbox={hasRemotePreview ? 'allow-scripts allow-same-origin allow-forms' : 'allow-scripts allow-forms'}
             />
           </div>
         ) : (

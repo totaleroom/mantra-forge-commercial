@@ -35,7 +35,7 @@ async function resolveUserWorkspaceIds(userId: string): Promise<string[]> {
 
 // Get context packs history for user's workspace(s) — metadata only (no file
 // content). Files are lazy-loaded via GET /api/packs/:id.
-// If unauthenticated, gracefully fall back to the public/admin workspace showcase.
+// Unauthenticated callers receive an empty list (never another tenant's packs).
 packsRouter.get("/api/packs", async (c) => {
   let user: any = null;
   try {
@@ -43,26 +43,30 @@ packsRouter.get("/api/packs", async (c) => {
     if (session?.user) {
       user = session.user;
     }
-  } catch (e) {}
-
-  let workspaceIds: string[] = [];
-  if (user && user.id) {
-    workspaceIds = await resolveUserWorkspaceIds(user.id);
-  }
-  
-  // If guest or no membership found, fallback to default admin showcase workspace
-  if (workspaceIds.length === 0) {
-    const adminUser = await prisma.user.findUnique({
-      where: { email: "admin@mantra.com" },
-    });
-    if (adminUser) {
-      const adminMemberships = await prisma.member.findMany({
-        where: { userId: adminUser.id },
-      });
-      workspaceIds = adminMemberships.map((m) => m.workspaceId);
-    }
+  } catch {
+    // Unauthenticated guest
   }
 
+  if (!user || !user.id) {
+    return c.json({ packs: [] });
+  }
+
+  const accountStatus = String(user.accountStatus || "active").toLowerCase();
+  if (!isSuperAdminUser(user) && accountStatus !== "active") {
+    return c.json(
+      {
+        error:
+          accountStatus === "pending"
+            ? "Akun Anda sedang menunggu aktivasi oleh Admin."
+            : "Akun Anda sedang ditangguhkan. Hubungi Admin untuk aktivasi kembali.",
+        code: "ACCOUNT_NOT_ACTIVE",
+        accountStatus,
+      },
+      403,
+    );
+  }
+
+  const workspaceIds = await resolveUserWorkspaceIds(user.id);
   if (workspaceIds.length === 0) {
     return c.json({ packs: [] });
   }
@@ -100,32 +104,11 @@ packsRouter.get("/api/packs", async (c) => {
   return c.json({ packs });
 });
 
-// Get a single context pack with all branch files.
-packsRouter.get("/api/packs/:id", async (c) => {
+// Get a single context pack with all branch files (strictly tenant-scoped).
+packsRouter.get("/api/packs/:id", authMiddleware, async (c) => {
   const id = c.req.param("id");
-  let user: any = null;
-  try {
-    const session = await (auth as any).api.getSession({ headers: c.req.raw.headers });
-    if (session?.user) {
-      user = session.user;
-    }
-  } catch (e) {}
-
-  let workspaceIds: string[] = [];
-  if (user && user.id) {
-    workspaceIds = await resolveUserWorkspaceIds(user.id);
-  }
-  // Fallback to admin workspace for guest reviews
-  const adminUser = await prisma.user.findUnique({
-    where: { email: "admin@mantra.com" },
-  });
-  if (adminUser) {
-    const adminMemberships = await prisma.member.findMany({
-      where: { userId: adminUser.id },
-    });
-    const adminWorkspaceIds = adminMemberships.map((m) => m.workspaceId);
-    workspaceIds = Array.from(new Set([...workspaceIds, ...adminWorkspaceIds]));
-  }
+  const user = c.get("user");
+  const workspaceIds = await resolveUserWorkspaceIds(user.id);
 
   const pack = await prisma.contextPack.findUnique({
     where: { id },

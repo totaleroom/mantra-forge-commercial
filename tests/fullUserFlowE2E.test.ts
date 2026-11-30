@@ -213,7 +213,7 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
       body: JSON.stringify(mockByok),
     });
     expect(testRes.status).toBe(200);
-    const testJson: any = await testRes.json();
+    const testJson = (await testRes.json()) as { ok: boolean };
     expect(testJson.ok).toBe(true);
 
     // Tahap 1: Initial Discovery Questions
@@ -223,7 +223,7 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
       body: JSON.stringify({ idea: "Aplikasi klinik gigi multi-cabang", byok: mockByok }),
     });
     expect(initRes.status).toBe(200);
-    const initJson: any = await initRes.json();
+    const initJson = (await initRes.json()) as { questions: Array<{ recommendedOption?: string }> };
     expect(initJson.questions[0].recommendedOption).toBe("Dokter Gigi & Resepsionis");
 
     // Tahap 2: Grill-Me Round 1 & Round 2
@@ -238,11 +238,17 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
       }),
     });
     expect(r1Res.status).toBe(200);
-    const r1Json: any = await r1Res.json();
+    interface GrillQuestion {
+      id: string;
+      affects?: string;
+      edgeCaseRisk?: string;
+      options: Array<{ recommended?: boolean }>;
+    }
+    const r1Json = (await r1Res.json()) as { round: number; refinedIntent: string; questions: GrillQuestion[] };
     expect(r1Json.round).toBe(1);
     expect(r1Json.questions[0].affects).toBeTruthy();
     expect(r1Json.questions[0].edgeCaseRisk).toBeTruthy();
-    expect(r1Json.questions[0].options.some((o: any) => o.recommended)).toBe(true);
+    expect(r1Json.questions[0].options.some((o) => o.recommended)).toBe(true);
 
     const r2Res = await app.request("/api/studio/socratic", {
       method: "POST",
@@ -255,7 +261,7 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
       }),
     });
     expect(r2Res.status).toBe(200);
-    const r2Json: any = await r2Res.json();
+    const r2Json = (await r2Res.json()) as { round: number; questions: GrillQuestion[] };
     expect(r2Json.round).toBe(2);
     expect(r2Json.questions[0].id).toBe("q_r2_slot");
 
@@ -272,7 +278,7 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
       }),
     });
     expect(prdRes.status).toBe(200);
-    const prdJson: any = await prdRes.json();
+    const prdJson = (await prdRes.json()) as { prd: string };
     expect(prdJson.prd).toContain("DentalCareOps");
 
     // Tahap 3: Full Synthesis + Live Mockup (with 1 partial doc failure tolerated + IR fallback)
@@ -288,7 +294,14 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
       }),
     });
     expect(synthRes.status).toBe(200);
-    const synthJson: any = await synthRes.json();
+    const synthJson = (await synthRes.json()) as {
+      ok: boolean;
+      projectName: string;
+      files: Array<{ path: string; content: string }>;
+      completeness: { score: number };
+      blueprint: { contract: { entities: unknown[] } };
+      mockupHtml: string;
+    };
     expect(synthJson.ok).toBe(true);
     expect(synthJson.files.length).toBeGreaterThanOrEqual(25);
     expect(synthJson.completeness.score).toBe(100);
@@ -300,9 +313,9 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
     expect(synthJson.mockupHtml).not.toContain("admin@mantra.com");
 
     // Verify mockup/index.html is included in downloadable files and packs cleanly into a real ZIP
-    const mockupFile = synthJson.files.find((f: any) => f.path === "mockup/index.html");
+    const mockupFile = synthJson.files.find((f) => f.path === "mockup/index.html");
     expect(mockupFile).toBeDefined();
-    expect(mockupFile.content).toContain("<!DOCTYPE html>");
+    expect(mockupFile?.content).toContain("<!DOCTYPE html>");
 
     const { default: JSZip } = await import("jszip");
     const zip = new JSZip();
@@ -333,7 +346,7 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
       }),
     });
     expect(mockupRes.status).toBe(200);
-    const mockupJson: any = await mockupRes.json();
+    const mockupJson = (await mockupRes.json()) as { ok: boolean; mockupHtml: string };
     expect(mockupJson.ok).toBe(true);
     expect(mockupJson.mockupHtml).toContain("DentalCareOps");
 
@@ -342,7 +355,7 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
     vi.spyOn(auth.api, "getSession").mockResolvedValue({
       user: { id: "e2e-user", email: "e2e@example.com", role: "user" },
       session: { id: "e2e-sess" },
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof auth.api.getSession>>);
 
     const initAcp = await app.request("/api/acp", {
       method: "POST",
@@ -362,7 +375,7 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
       }),
     });
     expect(newSess.status).toBe(200);
-    const sessJson: any = await newSess.json();
+    const sessJson = (await newSess.json()) as { result: { sessionId: string } };
     const sid = sessJson.result.sessionId;
     expect(sid).toBeTruthy();
 
@@ -377,7 +390,7 @@ describe("Full Commercial User Flow E2E (BYOK -> Grill-Me R1/R2 -> PRD -> Synthe
       }),
     });
     expect(manifestPrompt.status).toBe(200);
-    const manifestJson: any = await manifestPrompt.json();
+    const manifestJson = (await manifestPrompt.json()) as { result?: { text?: string } };
     expect(manifestJson.result?.text).toBeTruthy();
 
     expect(fetchMock).toHaveBeenCalled();

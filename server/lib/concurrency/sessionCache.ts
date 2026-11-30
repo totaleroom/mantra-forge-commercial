@@ -24,6 +24,7 @@ export interface SessionCache {
   get(token: string): CachedSession | null;
   set(token: string, value: CachedSession): void;
   invalidate(token: string): void;
+  invalidateByUserId(userId: string): void;
   getStats(): SessionCacheStats;
 }
 
@@ -86,6 +87,14 @@ class LRUSessionCache implements SessionCache {
     this.map.delete(token);
   }
 
+  invalidateByUserId(userId: string): void {
+    for (const [token, entry] of this.map.entries()) {
+      if (entry.value.userId === userId) {
+        this.map.delete(token);
+      }
+    }
+  }
+
   getStats(): SessionCacheStats {
     return {
       session_cache_hits: this.hits,
@@ -115,6 +124,10 @@ export function setSession(token: string, value: CachedSession): void {
 
 export function invalidate(token: string): void {
   cache.invalidate(token);
+}
+
+export function invalidateByUserId(userId: string): void {
+  cache.invalidateByUserId(userId);
 }
 
 export function getStats(): SessionCacheStats {

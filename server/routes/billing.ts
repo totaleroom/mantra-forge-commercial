@@ -8,9 +8,12 @@ export const billingRouter = new Hono<{ Variables: { user: any } }>();
 const isProd = () => process.env.NODE_ENV === "production";
 
 function devSuccessUrl(): string {
-  return process.env.FRONTEND_URL
-    ? `${process.env.FRONTEND_URL}?checkout_success=true`
-    : "http://localhost:5173/?checkout_success=true";
+  const base =
+    process.env.FRONTEND_URL ||
+    process.env.PUBLIC_SITE_URL ||
+    process.env.BETTER_AUTH_URL ||
+    "http://localhost:3000";
+  return `${base.replace(/\/+$/, "")}/?checkout_success=true`;
 }
 
 function resolveProductId(tier: string): string {

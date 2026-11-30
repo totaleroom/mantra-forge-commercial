@@ -133,5 +133,64 @@ Covering Workspace and Patient entities with /api/patients routes and full archi
     expect(json.completeness.score).toBe(100);
     expect(json.blueprint.contract.entities.length).toBe(2);
     expect(json.tasks.length).toBeGreaterThanOrEqual(4);
+    expect(json.files.length).toBeGreaterThanOrEqual(15);
+    const paths = json.files.map((f: { path: string }) => f.path);
+    expect(paths).toContain("HANDOFF.md");
+    expect(paths).toContain("DESIGN.md");
+    expect(paths).toContain("ARCHITECTURE.md");
+    expect(paths).toContain("BUILD_ORDER.md");
+    expect(paths).toContain("TESTING_PLAN.md");
+    expect(paths).toContain("DEPLOYMENT.md");
+    expect(paths).toContain("preview/index.html");
+    expect(json.previewGzipBytes).toBeGreaterThan(100);
+    expect(json.previewGzipBytes).toBeLessThanOrEqual(900 * 1024);
+  });
+
+  it("enforces BYOK on POST /api/studio/stack and returns layered stack rationale", async () => {
+    const blocked = await app.request("/api/studio/stack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: "Totale Tracker project management app" }),
+    });
+    expect(blocked.status).toBe(400);
+    const blockedJson = await blocked.json();
+    expect(blockedJson.code).toBe("BYOK_REQUIRED");
+
+    callServerLLMMock.mockResolvedValueOnce(
+      JSON.stringify({
+        stack: {
+          frontend: "React Native (Expo) + Web",
+          backend: "Node.js + Hono REST",
+          database: "PostgreSQL + Prisma",
+          auth: "Better-Auth RBAC",
+          mobile: "Expo + Live Activities / Android Live Updates",
+          deploy: "Debian 13 VPS + Dokploy",
+        },
+        rationaleByLayer: {
+          frontend: "Satu basis kode untuk Android, iOS, tablet, dan desktop web.",
+          database: "Relasi kuat untuk dependensi Gantt FS/SS/FF/SF.",
+        },
+        tradeOffSummary: "Stack seimbang antara kecepatan rilis dan dukungan mobile native.",
+        keyRisksMitigated: ["Konflik jadwal -> transaksi atomik pada predecessor engine"],
+      }),
+    );
+
+    const res = await app.request("/api/studio/stack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt: "Build Totale Tracker project management app with Gantt, MS Project import, and Live Activities",
+        projectName: "Totale Tracker",
+        socraticAnswers: { q_1: "Multi-project workspace with offline sync" },
+        byok: validByok,
+      }),
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.ok).toBe(true);
+    expect(json.stack.frontend).toContain("React Native");
+    expect(json.rationaleByLayer.database).toContain("Gantt");
+    expect(json.keyRisksMitigated.length).toBeGreaterThan(0);
   });
 });
+

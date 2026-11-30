@@ -1176,7 +1176,7 @@ export const DEFAULT_RULE: DomainRule = {
  */
 export async function executeIntentBrainstorm(
   rawPrompt: string,
-  currentOptions: Record<string, string> = {},
+  _currentOptions: Record<string, string> = {},
   socraticAnswers: Record<string, string> = {}
 ): Promise<BrainstormResult> {
   const startTime = Date.now();
@@ -1227,7 +1227,7 @@ export async function executeIntentBrainstorm(
     refinedIntent += `\n\n[Socratic Architectural Directives Synthesized]:\n${constraintsList}`;
 
     // Adjust stack dynamically based on socratic answers
-    for (const [key, val] of answerEntries) {
+    for (const [_key, val] of answerEntries) {
       const vLower = (val || "").toLowerCase();
       if (vLower.includes("sqlite")) {
         recommendedStack.database = "sqlite";

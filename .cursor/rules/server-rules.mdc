@@ -1,52 +1,21 @@
 ---
-description: API and server-side rules for Mantra Forge Hono backend. Auto-applies when editing server/ files.
+description: Backend Hono server, agentic reasoning engine, auth, and admin routes rules.
 globs: ["server/**/*.ts", "server/**/*.js"]
 alwaysApply: false
 ---
 
-# Server-Side Rules (Hono Backend)
+# Server-Side Rules (Hono Backend v3)
 
-## Route Structure
-- Auth routes: `server/routes/auth.ts` (Better-Auth adapter)
-- Admin routes: `server/routes/admin.ts` (Superadmin, whitelisted for admin@mantra.com)
-- MCP SSE: `server/routes/mcp-sse.ts` (MCP server endpoint at /api/mcp)
-- Packs: `server/routes/packs.ts` (Context pack generation)
-- Hermes: `server/routes/hermes-internal.ts` (Internal agent bridge)
+## Key Modules
+- `server/lib/agenticReasoningEngine.ts` — Model-agnostic tool suite, thinking passes, critique loops, and verbose trace emitters.
+- `server/routes/studioHarness.ts` — Streaming SSE & JSON endpoints for Deep Grill Me, AI Pick Stack & PRD, and Full Bundle synthesis.
+- `server/routes/auth.ts` & `server/lib/superadmin.ts` — Better-Auth, HTTPS iframe cookies, superadmin whitelist (`yuradhyan@gmail.com`, `admin@mantra.com`), and activation sync.
+- `server/routes/admin/usersRoutes.ts` — Superadmin user activation (`active`/`pending`/`suspended`), role/tier updates, and activation policy toggles.
+- `server/lib/ensureSchema.ts` — Self-healing SQLite schema bootstrap on fresh containers.
 
 ## Required Patterns
-
-### Database Queries
-```typescript
-// ALWAYS filter by workspaceId
-const packs = await prisma.contextPack.findMany({
-  where: { workspaceId: session.user.workspaceId }
-})
-
-// ALWAYS use transactions for writes
-await prisma.$transaction(async (tx) => {
-  // your writes here
-})
-```
-
-### Auth Check Pattern
-```typescript
-const session = await auth.api.getSession({ headers: c.req.raw.headers })
-if (!session) return c.json({ error: 'Unauthorized' }, 401)
-
-// Admin check
-const isAdmin = session.user.email === 'admin@mantra.com' || session.user.role === 'admin'
-```
-
-### Tier Gate Pattern
-```typescript
-const workspace = await prisma.workspace.findFirst({
-  where: { id: session.user.workspaceId }
-})
-const isFree = workspace?.subscriptionTier === 'free'
-if (isFree && !isAdmin) return c.json({ error: 'Upgrade required' }, 403)
-```
-
-## MCP Server Notes
-- Endpoint: `/api/mcp` via SSEServerTransport
-- Authentication: session token in Authorization header
-- `admin@mantra.com` is whitelisted to bypass all eligibility checks
+1. **No Hardcoded Secrets**: Read all keys/secrets from `process.env`; never log user BYOK `apiKey`.
+2. **Serialized SQLite Writes**: Use `enqueueWrite(() => prisma.$transaction(...))`.
+3. **RBAC Guards**: Protect all `/api/admin/*` routes with `authMiddleware` + `isSuperAdminUser(c.get("user"))`. Never allow demoting, suspending, or deleting whitelisted superadmins.
+4. **SSE Streaming**: Emit structured `step`, `tool`, `thinking`, `loop`, `done`, and `error` events with periodic keep-alive comments so reverse proxies never drop long-running LLM requests.
+5. **SSRF Protection**: Always validate custom BYOK base URLs and external probes through `resolveOutboundBase`.

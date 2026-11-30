@@ -37,6 +37,7 @@ export function buildLiveMockupHtmlFromIR(
   meta: any = {},
   ir: any = {},
   prdExcerpt = "",
+  sourcePrompt = "",
 ): string {
   const projectName = String(meta?.projectName || "Mantra Project").trim() || "Mantra Project";
   const oneLiner = String(meta?.oneLiner || "Interactive domain prototype grounded in Project IR.").trim();
@@ -45,6 +46,9 @@ export function buildLiveMockupHtmlFromIR(
   const roles: string[] = Array.isArray(meta?.roles) && meta.roles.length ? meta.roles : ["admin", "member"];
   const features: string[] = Array.isArray(meta?.coreFeatures) ? meta.coreFeatures.slice(0, 6) : [];
   const stack = meta?.techStack || {};
+  const combinedHint = `${projectName} ${appType} ${oneLiner} ${sourcePrompt}`.toLowerCase();
+  const isMonochromeAstryx = /\b(monochrome|minimal white|calm monochrome|meta astryx)\b/.test(combinedHint);
+  const isProjectTracking = /\b(gantt|predecessor|critical path|project management|project tracking|microsoft project)\b/.test(combinedHint);
 
   const entities = (Array.isArray(ir?.entities) ? ir.entities : []).map((e: any) => {
     const rawFields = Array.isArray(e?.fields) ? e.fields : [];
@@ -88,6 +92,7 @@ export function buildLiveMockupHtmlFromIR(
 
   const clientState = {
     projectName,
+    isProjectTracking,
     entities,
     endpoints,
     views,
@@ -98,18 +103,18 @@ export function buildLiveMockupHtmlFromIR(
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(projectName)} — Live Mockup</title>
+  <title>${escapeHtml(projectName)} — Interactive Preview</title>
   <style>
     :root {
-      --bg: #fcf9f8;
+      --bg: ${isMonochromeAstryx ? "#ffffff" : "#fcf9f8"};
       --surface: #ffffff;
-      --surf-low: #f6f3f2;
-      --surf-high: #eae7e7;
-      --border: #dfdbda;
-      --ink: #1c1b1b;
+      --surf-low: ${isMonochromeAstryx ? "#f7f7f8" : "#f6f3f2"};
+      --surf-high: ${isMonochromeAstryx ? "#ededf0" : "#eae7e7"};
+      --border: ${isMonochromeAstryx ? "#e5e5e8" : "#dfdbda"};
+      --ink: ${isMonochromeAstryx ? "#111113" : "#1c1b1b"};
       --muted: #5c5f61;
-      --primary: #FF4400;
-      --primary-soft: rgba(255, 68, 0, 0.08);
+      --primary: ${isMonochromeAstryx ? "#111113" : "#FF4400"};
+      --primary-soft: ${isMonochromeAstryx ? "rgba(17, 17, 19, 0.06)" : "rgba(255, 68, 0, 0.08)"};
       --green: #15803d;
       --green-soft: #ecfdf5;
     }
@@ -295,6 +300,23 @@ export function buildLiveMockupHtmlFromIR(
         <span>Ringkasan Sistem</span>
         <span class="badge">${entities.length}</span>
       </button>
+      ${
+        isProjectTracking
+          ? `
+      <button class="nav-btn" onclick="switchView('gantt', this)">
+        <span>Gantt &amp; Dependensi</span>
+        <span class="badge">FS/SS</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('board', this)">
+        <span>Kanban Board</span>
+        <span class="badge">3 Col</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('calendar', this)">
+        <span>Kalender &amp; Timer</span>
+        <span class="badge" id="nav-timer">00:00</span>
+      </button>`
+          : ""
+      }
       ${entities
         .map(
           (ent: any, idx: number) => `
@@ -318,7 +340,7 @@ export function buildLiveMockupHtmlFromIR(
           <div class="pill-row">
             <span class="pill primary">Isolasi: ${escapeHtml(tenancy)}</span>
             ${roles.map((r) => `<span class="pill">Role: ${escapeHtml(r)}</span>`).join("")}
-            ${stack.frontend ? `<span class="pill">${escapeHtml(stack.frontend)}</span>` : ""}
+            ${stack.framework || stack.frontend ? `<span class="pill">${escapeHtml(stack.framework || stack.frontend)}</span>` : ""}
             ${stack.backend ? `<span class="pill">${escapeHtml(stack.backend)}</span>` : ""}
             ${stack.database ? `<span class="pill">${escapeHtml(stack.database)}</span>` : ""}
           </div>
@@ -355,6 +377,49 @@ export function buildLiveMockupHtmlFromIR(
             : ""
         }
       </section>
+
+      ${
+        isProjectTracking
+          ? `
+      <section id="view-gantt" style="display:none;">
+        <div class="card">
+          <div class="toolbar">
+            <div>
+              <strong style="font-size:14px;">Gantt Schedule &amp; Predecessor Engine</strong>
+              <div style="font-size:11px;color:var(--muted);">Simulasi dependensi FS / SS / FF / SF · Import .mpp / .xml / .xlsx</div>
+            </div>
+            <button class="btn btn-primary" onclick="shiftCriticalPath()">Simulasikan Delay +2 Hari</button>
+          </div>
+          <div id="gantt-rows" style="display:grid;gap:10px;margin-top:8px;"></div>
+        </div>
+      </section>
+
+      <section id="view-board" style="display:none;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;" id="kanban-grid"></div>
+      </section>
+
+      <section id="view-calendar" style="display:none;">
+        <div class="kpi-grid">
+          <div class="card">
+            <div class="kpi-label">Active Focus Timer (Live Activity)</div>
+            <div id="timer-display" class="kpi-val" style="font-variant-numeric:tabular-nums;">00:00:00</div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button class="btn btn-primary" id="timer-toggle" onclick="toggleTimer()">Mulai Timer</button>
+              <button class="btn" onclick="resetTimer()">Reset</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Jadwal Minggu Ini</div>
+            <div style="margin-top:8px;display:grid;gap:6px;font-size:12px;">
+              <div><strong>Sen</strong> · Review Milestone &amp; Predecessor (.xml)</div>
+              <div><strong>Rab</strong> · Sinkronisasi Live Updates Android/iOS</div>
+              <div><strong>Jum</strong> · Portable Backup Snapshot &amp; Demo</div>
+            </div>
+          </div>
+        </div>
+      </section>`
+          : ""
+      }
 
       <section id="view-entity" style="display:none;">
         <div class="card">
@@ -424,19 +489,108 @@ export function buildLiveMockupHtmlFromIR(
   <script>
     const STATE = ${safeJsonForScript(clientState)};
     let activeEntityIndex = 0;
+    let delayOffset = 0;
+    let timerSec = 0;
+    let timerHandle = null;
+
+    const GANTT_TASKS = [
+      { id: 'T1', name: 'Import MS Project (.xml/.xlsx)', start: 1, span: 3, dep: '-', progress: 100 },
+      { id: 'T2', name: 'Dependency Engine (FS/SS/FF/SF)', start: 4, span: 4, dep: 'T1 (FS)', progress: 75 },
+      { id: 'T3', name: 'Monochrome Astryx UI & Calendar', start: 6, span: 4, dep: 'T2 (SS+2d)', progress: 45 },
+      { id: 'T4', name: 'Android Live Updates & iOS Live Activity', start: 10, span: 3, dep: 'T3 (FS)', progress: 20 }
+    ];
+
+    const KANBAN_ITEMS = [
+      { id: 'K1', title: 'Mapping kolom import .xml/.csv', col: 'Todo' },
+      { id: 'K2', title: 'Perhitungan critical path otomatis', col: 'In Progress' },
+      { id: 'K3', title: 'Portable encrypted backup snapshot', col: 'Done' }
+    ];
+
+    function renderGantt() {
+      const box = document.getElementById('gantt-rows');
+      if (!box) return;
+      box.innerHTML = GANTT_TASKS.map((t, idx) => {
+        const start = t.start + (idx > 0 ? delayOffset : 0);
+        const leftPct = Math.min(72, start * 5);
+        const widthPct = Math.min(95 - leftPct, t.span * 6);
+        return '<div style="display:grid;grid-template-columns:220px 1fr;gap:12px;align-items:center;">' +
+          '<div><div style="font-weight:600;font-size:12px;">' + escapeText(t.name) + '</div>' +
+          '<div style="font-size:10px;color:var(--muted);">Dep: ' + escapeText(t.dep) + ' · ' + t.progress + '%</div></div>' +
+          '<div style="background:var(--surf-low);border:1px solid var(--border);border-radius:8px;height:26px;position:relative;overflow:hidden;">' +
+          '<div style="position:absolute;top:3px;bottom:3px;left:' + leftPct + '%;width:' + widthPct + '%;background:var(--primary);border-radius:6px;opacity:0.9;"></div>' +
+          '</div></div>';
+      }).join('');
+    }
+
+    function shiftCriticalPath() {
+      delayOffset = (delayOffset + 2) % 6;
+      renderGantt();
+    }
+
+    function renderKanban() {
+      const grid = document.getElementById('kanban-grid');
+      if (!grid) return;
+      const cols = ['Todo', 'In Progress', 'Done'];
+      grid.innerHTML = cols.map((col) => {
+        const items = KANBAN_ITEMS.filter((i) => i.col === col);
+        return '<div class="card"><div style="font-weight:700;margin-bottom:8px;">' + col + ' (' + items.length + ')</div>' +
+          items.map((item) => '<div style="padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--bg);font-size:12px;">' + escapeText(item.title) + '</div>').join('') +
+          '</div>';
+      }).join('');
+    }
+
+    function formatTime(s) {
+      const h = String(Math.floor(s / 3600)).padStart(2, '0');
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const sec = String(s % 60).padStart(2, '0');
+      return h + ':' + m + ':' + sec;
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('timer-toggle');
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+        if (btn) btn.textContent = 'Lanjutkan Timer';
+      } else {
+        timerHandle = setInterval(() => {
+          timerSec += 1;
+          const el = document.getElementById('timer-display');
+          const nav = document.getElementById('nav-timer');
+          if (el) el.textContent = formatTime(timerSec);
+          if (nav) nav.textContent = formatTime(timerSec).slice(3);
+        }, 1000);
+        if (btn) btn.textContent = 'Jeda Timer';
+      }
+    }
+
+    function resetTimer() {
+      if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+      timerSec = 0;
+      const el = document.getElementById('timer-display');
+      const nav = document.getElementById('nav-timer');
+      const btn = document.getElementById('timer-toggle');
+      if (el) el.textContent = '00:00:00';
+      if (nav) nav.textContent = '00:00';
+      if (btn) btn.textContent = 'Mulai Timer';
+    }
 
     function switchView(target, btn) {
       document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
-      document.getElementById('view-overview').style.display = target === 'overview' ? 'block' : 'none';
-      document.getElementById('view-endpoints').style.display = target === 'endpoints' ? 'block' : 'none';
-      const entSection = document.getElementById('view-entity');
-      if (target.startsWith('entity:')) {
+      ['view-overview', 'view-endpoints', 'view-entity', 'view-gantt', 'view-board', 'view-calendar'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      if (target === 'overview') document.getElementById('view-overview').style.display = 'block';
+      else if (target === 'endpoints') document.getElementById('view-endpoints').style.display = 'block';
+      else if (target === 'gantt') { document.getElementById('view-gantt').style.display = 'block'; renderGantt(); }
+      else if (target === 'board') { document.getElementById('view-board').style.display = 'block'; renderKanban(); }
+      else if (target === 'calendar') { document.getElementById('view-calendar').style.display = 'block'; }
+      else if (target.startsWith('entity:')) {
         activeEntityIndex = parseInt(target.split(':')[1], 10) || 0;
-        entSection.style.display = 'block';
+        document.getElementById('view-entity').style.display = 'block';
         renderEntityTable();
-      } else {
-        entSection.style.display = 'none';
       }
     }
 

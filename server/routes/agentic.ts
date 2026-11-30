@@ -31,29 +31,23 @@ import { callServerLLM } from "../lib/serverLlm.js";
 
 export const agenticRouter = new Hono();
 
-// Optional auth / Guest exploration for plan and patch, strictly authenticated for sandbox build & stop
+// Stateless exploration endpoints allow guest access; stateful build, sandbox, export, and project routes require authentication.
 agenticRouter.use("/api/agentic/*", async (c: any, next) => {
-  // In test environment, allow test requests to pass through
-  if (process.env.NODE_ENV === "test") {
+  // In unit test environment, allow test requests to pass through (individual routes like /projects still verify user context)
+  if (process.env.NODE_ENV === "test" || process.env.VITEST === "true") {
     return next();
   }
 
-  // Allow prospective users to synthesize plans, execute chat-to-patch, and boot ephemeral sandboxes without a forced login block
-  const path = c.req.path;
+  const reqPath = c.req.path;
   if (
-    path === "/api/agentic/plan" ||
-    path === "/api/agentic/patch" ||
-    path === "/api/agentic/brainstorm" ||
-    path === "/api/agentic/build" ||
-    path === "/api/agentic/list" ||
-    path.startsWith("/api/agentic/sandbox") ||
-    path === "/api/agentic/github-export" ||
-    path === "/api/agentic/byok-verify"
+    reqPath === "/api/agentic/plan" ||
+    reqPath === "/api/agentic/patch" ||
+    reqPath === "/api/agentic/brainstorm" ||
+    reqPath === "/api/agentic/byok-verify"
   ) {
     try {
       await authMiddleware(c, async () => {});
     } catch {
-      // Guest exploration allowed
       c.set("user", { id: "guest_user", email: "guest@mantra-forge.local", role: "guest" });
     }
     return next();
@@ -141,7 +135,7 @@ agenticRouter.post("/api/agentic/build", async (c) => {
       sandbox.status = "unhealthy";
     }
 
-    // Persist to user workspace when DATABASE_URL is configured
+    // Persist ONLY to the authenticated caller's workspace (never fall back to another tenant or admin workspace)
     if (process.env.DATABASE_URL) {
       try {
         const user = (c as { get: (k: string) => { id?: string } | undefined }).get("user");
@@ -152,19 +146,6 @@ agenticRouter.post("/api/agentic/build", async (c) => {
           });
           if (membership) {
             targetWorkspaceId = membership.workspaceId;
-          }
-        }
-        if (!targetWorkspaceId) {
-          const adminUser = await prisma.user.findUnique({
-            where: { email: "admin@mantra.com" },
-          });
-          if (adminUser) {
-            const adminMembership = await prisma.member.findFirst({
-              where: { userId: adminUser.id },
-            });
-            if (adminMembership) {
-              targetWorkspaceId = adminMembership.workspaceId;
-            }
           }
         }
 

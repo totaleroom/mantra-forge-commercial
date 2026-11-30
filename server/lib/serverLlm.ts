@@ -37,7 +37,7 @@ export async function callServerLLM(params: ServerLlmParams): Promise<string> {
   const maxTokens = params.jsonMode
     ? Math.max(params.maxTokens || 4096, 6144)
     : params.maxTokens || 4096;
-  const timeoutMs = params.timeoutMs || 60000;
+  const timeoutMs = params.timeoutMs || 90000;
   const temp =
     typeof params.temperature === "number" && Number.isFinite(params.temperature)
       ? Math.min(2, Math.max(0, params.temperature))
@@ -55,6 +55,28 @@ export async function callServerLLM(params: ServerLlmParams): Promise<string> {
     base = safe.base.replace(/\/+$/, "");
   }
 
+  const fetchWithTransientRetry = async (
+    url: string,
+    init: RequestInit,
+    maxRetries = 2,
+  ): Promise<Response> => {
+    let lastRes: Response | null = null;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const response = await fetch(url, init);
+      lastRes = response;
+      if (![429, 502, 503, 504].includes(response.status) || attempt === maxRetries) {
+        return response;
+      }
+      const retryAfterSec = Number(response.headers.get("retry-after") || "0");
+      const delayMs = Math.min(
+        5000,
+        Math.max(800 * Math.pow(2, attempt), Number.isFinite(retryAfterSec) ? retryAfterSec * 1000 : 0),
+      );
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+    return lastRes!;
+  };
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onExternalAbort = () => controller.abort();
@@ -71,7 +93,7 @@ export async function callServerLLM(params: ServerLlmParams): Promise<string> {
       const apiKey = params.apiKey || process.env.ANTHROPIC_API_KEY || "";
       if (!apiKey) throw new Error("Missing ANTHROPIC_API_KEY");
       const anthropicBase = base || "https://api.anthropic.com/v1";
-      const res = await fetch(`${anthropicBase}/messages`, {
+      const res = await fetchWithTransientRetry(`${anthropicBase}/messages`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -100,7 +122,7 @@ export async function callServerLLM(params: ServerLlmParams): Promise<string> {
       const apiKey = params.apiKey || process.env.GEMINI_API_KEY || "";
       if (!apiKey) throw new Error("Missing GEMINI_API_KEY");
       const geminiBase = base || "https://generativelanguage.googleapis.com/v1beta";
-      const res = await fetch(
+      const res = await fetchWithTransientRetry(
         `${geminiBase}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: "POST",
@@ -193,13 +215,13 @@ export async function callServerLLM(params: ServerLlmParams): Promise<string> {
       return text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
     };
 
-    let opts = {
+    const opts = {
       includeJsonMode: Boolean(params.jsonMode),
       useMaxCompletion: isReasoningModel,
       includeTemp: !isReasoningModel,
     };
 
-    let res = await fetch(endpoint, {
+    let res = await fetchWithTransientRetry(endpoint, {
       method: "POST",
       headers,
       signal: controller.signal,
@@ -220,7 +242,7 @@ export async function callServerLLM(params: ServerLlmParams): Promise<string> {
         }
         if (/temperature/i.test(errMsg)) opts.includeTemp = false;
 
-        res = await fetch(endpoint, {
+        res = await fetchWithTransientRetry(endpoint, {
           method: "POST",
           headers,
           signal: controller.signal,

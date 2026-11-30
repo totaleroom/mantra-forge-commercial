@@ -1,1 +1,0 @@
-export { embedText } from './openai';

@@ -1,18 +1,33 @@
 import crypto from "crypto";
 
-const DEV_FALLBACK_SECRET = "dev-only-insecure-fallback-key-32chars";
+// Ephemeral per-process fallback used ONLY outside production when BETTER_AUTH_SECRET is unset.
+// Never hardcoded so credentials are never leaked in source control.
+let ephemeralDevSecret: string | null = null;
+
+function getEphemeralDevSecret(): string {
+  if (!ephemeralDevSecret) {
+    ephemeralDevSecret = crypto.randomBytes(32).toString("hex");
+  }
+  return ephemeralDevSecret;
+}
+
+/** Returns true when a non-placeholder BETTER_AUTH_SECRET is configured via env. */
+export function isBetterAuthSecretConfigured(): boolean {
+  const s = (process.env.BETTER_AUTH_SECRET || "").trim();
+  return s.length >= 16 && !s.includes("CHANGE_ME") && !s.includes("replace-with");
+}
 
 /**
  * Resolve the Better-Auth cookie signing secret. Fails closed in production
- * when unset/placeholder; dev fallback only outside production.
+ * when unset/placeholder; generates a random in-memory fallback in dev/test.
  */
 export function resolveBetterAuthSecret(): string {
-  const s = process.env.BETTER_AUTH_SECRET;
-  if (!s || s.includes("CHANGE_ME")) {
+  const s = (process.env.BETTER_AUTH_SECRET || "").trim();
+  if (!s || s.includes("CHANGE_ME") || s.includes("replace-with")) {
     if (process.env.NODE_ENV === "production") {
       throw new Error("BETTER_AUTH_SECRET must be configured in production");
     }
-    return DEV_FALLBACK_SECRET;
+    return getEphemeralDevSecret();
   }
   return s;
 }

@@ -109,7 +109,7 @@ export function applyDevFlagCallOverrides({ systemPrompt, maxTokens, billingTier
   const flags = loadDevFlagsFromStorage();
   const tierFlags = getResolvedTierFlags(flags, billingTier);
   const activeSystemPrompt = systemPrompt;
-  let activeMaxTokens = maxTokens;
+  let activeMaxTokens;
   let activeTemperature;
 
   if (tierFlags.aiTemperature !== undefined) {

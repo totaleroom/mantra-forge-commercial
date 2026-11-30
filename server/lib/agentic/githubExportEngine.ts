@@ -55,7 +55,7 @@ export async function exportToGitHub(options: GitHubExportOptions): Promise<GitH
   const owner = userData.login;
 
   // 2. Create the repository
-  let targetRepo = cleanRepoName;
+  const targetRepo = cleanRepoName;
   const createRes = await fetch("https://api.github.com/user/repos", {
     method: "POST",
     headers,

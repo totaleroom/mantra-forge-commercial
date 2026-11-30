@@ -53,8 +53,35 @@ export function AppSettingsProvider({ session, children }) {
   }, []);
 
   useEffect(() => {
-    refresh();
-  }, [refresh, session?.user?.id]);
+    if (!session?.user?.id) {
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const runtime = await fetchRuntimeSettings();
+        if (!cancelled) {
+          if (runtime.tierFeatures) setTierFeatures({ ...DEFAULT_TIER_FEATURES, ...runtime.tierFeatures });
+          if (runtime.devFlags) {
+            const normalized = normalizeDevFlags(runtime.devFlags);
+            setDevFlags(normalized);
+            saveDevFlagsToStorage(normalized);
+          }
+        }
+      } catch (e) {
+        console.warn('[AppSettings] runtime load failed:', e);
+        if (!cancelled) setError(e.message);
+      }
+      try {
+        const { preferences: prefs } = await fetchUserPreferences();
+        if (!cancelled && prefs) setPreferences({ ...DEFAULT_PREFS, ...prefs });
+      } catch (e) {
+        console.warn('[AppSettings] preferences load failed:', e);
+      }
+      if (!cancelled) setLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
 
   const featureBucket = useMemo(() => {
     if (isAdmin) return 'team';

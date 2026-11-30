@@ -23,16 +23,16 @@ Here is the JSON:
 }
 \`\`\`
 Hope this helps!`;
-      const parsed = extractJsonObject<any>(raw);
+      const parsed = extractJsonObject<{ headline: string; questions: Array<{ id: string }> }>(raw);
       expect(parsed).not.toBeNull();
-      expect(parsed.headline).toBe("Rumuskan Spesifikasi");
-      expect(parsed.questions).toHaveLength(1);
-      expect(parsed.questions[0].id).toBe("q1");
+      expect(parsed?.headline).toBe("Rumuskan Spesifikasi");
+      expect(parsed?.questions).toHaveLength(1);
+      expect(parsed?.questions[0].id).toBe("q1");
     });
 
     it("parses balanced JSON inside surrounding prose without code fences", () => {
       const raw = `Sure! Here is your result: {"detectedDomain":"Fintech","questions":[{"id":"users"}]} End of response.`;
-      const parsed = extractJsonObject<any>(raw);
+      const parsed = extractJsonObject<{ detectedDomain: string; questions: Array<{ id: string }> }>(raw);
       expect(parsed).toEqual({
         detectedDomain: "Fintech",
         questions: [{ id: "users" }],
@@ -212,7 +212,7 @@ Hope this helps!`;
       vi.spyOn(auth.api, "getSession").mockResolvedValueOnce({
         user: { id: "test-user", email: "test@example.com", role: "user" },
         session: { id: "sess-1" },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof auth.api.getSession>>);
 
       const app = new Hono();
       app.route("/", mcpRouter);
@@ -224,7 +224,7 @@ Hope this helps!`;
       });
 
       expect(res.status).toBe(400);
-      const data: any = await res.json();
+      const data = (await res.json()) as { error?: string };
       expect(data.error).toMatch(/Invalid active pack payload/i);
     });
   });

@@ -1,7 +1,17 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import { streamSSE } from "hono/streaming";
 import { callServerLLM } from "../lib/serverLlm.js";
 import { auth } from "../auth.js";
 import { saveActivePackForUser } from "../lib/activePackStore.js";
+import {
+  extractJsonObject,
+  parseStrictJsonWithRepair,
+  runAgenticGrillMe,
+  runAgenticStackAndPrd,
+  type ByokPayload,
+  type TraceEmitter,
+  type VerboseTraceEvent,
+} from "../lib/agenticReasoningEngine.js";
 import {
   FORGE_META_SYS,
   EXPERT_PROMPTS,
@@ -21,14 +31,31 @@ import { validatePack, getValidationSummary } from "../../src/lib/validator.js";
 import { checkIRConsistency } from "../../src/lib/irConsistency.js";
 import { FMAP } from "../../src/data/configConstants.js";
 import { buildLiveMockupHtmlFromIR } from "../lib/liveMockupBuilder.js";
+import {
+  MAX_PREVIEW_GZIP_BYTES,
+  buildPreviewBundleFiles,
+  createPreviewTarGzBuffer,
+  toSafePreviewSlug,
+} from "../lib/instaboxBridge.js";
+
+export { extractJsonObject, type ByokPayload };
 
 export const studioHarnessRouter = new Hono();
 
-export interface ByokPayload {
-  providerId: string;
-  baseUrl?: string;
-  apiKey: string;
-  model: string;
+function makeTrace(
+  phase: VerboseTraceEvent["phase"],
+  title: string,
+  detail: string,
+  extra: Partial<VerboseTraceEvent> = {},
+): VerboseTraceEvent {
+  return {
+    id: `ev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    ts: new Date().toISOString(),
+    phase,
+    title,
+    detail,
+    ...extra,
+  };
 }
 
 function extractByokOrFail(body: any): { ok: true; byok: ByokPayload } | { ok: false; error: string } {
@@ -69,133 +96,56 @@ function extractByokOrFail(body: any): { ok: true; byok: ByokPayload } | { ok: f
 }
 
 /**
- * Extracts the first valid JSON object from arbitrary LLM output,
- * handling <think> blocks, markdown fences, surrounding prose, and trailing commas.
+ * Helper to execute an async pipeline over Server-Sent Events (SSE) with 4-second keep-alive heartbeats
+ * so reverse proxies never drop long thinking/loop runs and the client sees live verbose traces.
  */
-export function extractJsonObject<T = any>(rawText: string): T | null {
-  const withoutThink = String(rawText || "")
-    .replace(/<think>[\s\S]*?<\/think>/gi, "")
-    .replace(/<think>[\s\S]*$/gi, "")
-    .trim();
+function streamVerbosePipeline(
+  c: Context,
+  runner: (emit: TraceEmitter) => Promise<Record<string, any>>,
+) {
+  c.header("Cache-Control", "no-cache, no-transform");
+  c.header("X-Accel-Buffering", "no");
 
-  if (!withoutThink) return null;
+  return streamSSE(c, async (stream) => {
+    let closed = false;
+    let writeChain = Promise.resolve();
 
-  const tryDirect = (candidate: string): T | null => {
-    const trimmed = candidate.trim();
-    if (!trimmed) return null;
+    const safeWrite = (event: string, data: unknown) => {
+      if (closed) return;
+      writeChain = writeChain
+        .then(() =>
+          stream.writeSSE({
+            event,
+            data: JSON.stringify(data),
+          }),
+        )
+        .catch(() => {
+          closed = true;
+        });
+    };
+
+    const heartbeat = setInterval(() => {
+      if (closed) return;
+      safeWrite("heartbeat", { ts: new Date().toISOString() });
+    }, 4000);
+
     try {
-      const parsed = JSON.parse(trimmed);
-      return parsed && typeof parsed === "object" ? (parsed as T) : null;
-    } catch {
-      try {
-        const noTrailingCommas = trimmed.replace(/,(\s*[}\]])/g, "$1");
-        const parsed = JSON.parse(noTrailingCommas);
-        return parsed && typeof parsed === "object" ? (parsed as T) : null;
-      } catch {
-        return null;
-      }
+      const result = await runner((ev) => {
+        safeWrite("trace", ev);
+      });
+      await writeChain;
+      safeWrite("done", result);
+      await writeChain;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      safeWrite("trace", makeTrace("error", "Proses berhenti dengan error", msg));
+      safeWrite("error", { ok: false, error: msg });
+      await writeChain;
+    } finally {
+      clearInterval(heartbeat);
+      closed = true;
     }
-  };
-
-  // 1. Direct parse
-  const direct = tryDirect(withoutThink);
-  if (direct) return direct;
-
-  // 2. Markdown code fences
-  const fenceRegex = /```(?:json)?\s*([\s\S]*?)```/gi;
-  let fenceMatch: RegExpExecArray | null;
-  while ((fenceMatch = fenceRegex.exec(withoutThink)) !== null) {
-    const parsed = tryDirect(fenceMatch[1]);
-    if (parsed) return parsed;
-  }
-
-  // 3. Balanced-brace scanner (quote- and escape-aware)
-  let inString = false;
-  let escaped = false;
-  let depth = 0;
-  let startIdx = -1;
-
-  for (let i = 0; i < withoutThink.length; i++) {
-    const ch = withoutThink[i];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (ch === "\\" && inString) {
-      escaped = true;
-      continue;
-    }
-    if (ch === '"') {
-      inString = !inString;
-      continue;
-    }
-    if (inString) continue;
-
-    if (ch === "{") {
-      if (depth === 0) startIdx = i;
-      depth++;
-    } else if (ch === "}") {
-      if (depth > 0) {
-        depth--;
-        if (depth === 0 && startIdx !== -1) {
-          const parsed = tryDirect(withoutThink.slice(startIdx, i + 1));
-          if (parsed) return parsed;
-          startIdx = -1;
-        }
-      }
-    }
-  }
-
-  return null;
-}
-
-async function parseStrictJson<T>(
-  rawText: string,
-  byok: ByokPayload,
-  retryContext?: { systemPrompt: string; userPrompt: string },
-): Promise<T> {
-  const first = extractJsonObject<T>(rawText);
-  if (first) return first;
-
-  const trimmed = String(rawText || "").trim();
-  if (trimmed.includes("{")) {
-    const repaired = await callServerLLM({
-      providerId: byok.providerId,
-      customBase: byok.baseUrl,
-      apiKey: byok.apiKey,
-      model: byok.model,
-      systemPrompt:
-        "You are a strict JSON repair formatter. Return ONLY valid raw JSON with no markdown fences or commentary.",
-      userPrompt: `Convert or repair this output into valid raw JSON:\n\n${trimmed.slice(0, 6000)}`,
-      maxTokens: 6144,
-      temperature: 0,
-      jsonMode: true,
-    });
-
-    const second = extractJsonObject<T>(repaired);
-    if (second) return second;
-  }
-
-  if (retryContext) {
-    const retried = await callServerLLM({
-      providerId: byok.providerId,
-      customBase: byok.baseUrl,
-      apiKey: byok.apiKey,
-      model: byok.model,
-      systemPrompt: `CRITICAL: Do NOT explain or write long reasoning. Start immediately with { and output ONLY compact valid JSON.\n\n${retryContext.systemPrompt}`,
-      userPrompt: retryContext.userPrompt,
-      maxTokens: 8192,
-      temperature: 0,
-      jsonMode: true,
-    });
-    const third = extractJsonObject<T>(retried);
-    if (third) return third;
-  }
-
-  const preview = trimmed.replace(/\s+/g, " ").slice(0, 140);
-  throw new Error(
-    `Model BYOK (${byok.model}) mengembalikan format JSON yang tidak valid.${preview ? ` Cuplikan respons: "${preview}"` : " Respons model kosong atau terpotong saat reasoning."}`,
-  );
+  });
 }
 
 function buildFallbackLivingDoc(
@@ -220,7 +170,7 @@ function buildFallbackLivingDoc(
     case "api_conventions":
       return `# Internal API Conventions (${name})\n\n- Content-Type: \`application/json\`\n- Tenancy guard: \`${ir?.tenancy || "user"}\`\n- Endpoints:\n${endpoints}\n`;
     case "design_tokens":
-      return `# Design Tokens (${name})\n\n- Surface Background: \`#fcf9f8\`\n- Surface Container: \`#f6f3f2\`\n- Ink Primary: \`#1c1b1b\`\n- Primary Accent: \`#FF4400\`\n- Border Museum Gray: \`#eae7e7\`\n`;
+      return `# Design Tokens (${name})\n\n- Surface Background: \`#fcf9f8\`\n- Surface Container: \`#f6f3f2\`\n- Ink Primary: \`#1c1b1b\`\n- Primary Accent: \`#FF4400\`\n- Border Hairline: \`#eae7e7\`\n`;
     case "domain_glossary":
       return `# Domain Glossary (${name})\n\n- Entities: ${entities}\n- Roles: ${(meta?.roles || ["admin", "member"]).join(", ")}\n- Core Flows: ${(meta?.keyFlows || []).join(", ") || "Standard CRUD"}\n`;
     case "adr_001":
@@ -380,6 +330,586 @@ function deriveTasksFromSynthesis(meta: any, ir: any, fileMap: Record<string, st
 }
 
 /**
+ * Shared Full Agent Bundle synthesis runner (used by both JSON and SSE streaming endpoints).
+ */
+async function executeFullBundleSynthesis(
+  body: any,
+  reqHeaders: Headers,
+  onEvent?: TraceEmitter,
+) {
+  const startedAt = Date.now();
+  const trace: VerboseTraceEvent[] = [];
+  const emit: TraceEmitter = (ev) => {
+    trace.push(ev);
+    onEvent?.(ev);
+  };
+
+  const byokRes = extractByokOrFail(body);
+  if (!byokRes.ok) {
+    throw new Error(byokRes.error);
+  }
+  const { byok } = byokRes;
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (prompt.length < 15) {
+    throw new Error("Deskripsi ide minimal 15 karakter untuk sintesis handoff.");
+  }
+
+  const mode = body.mode === "agent" ? "agent" : "app";
+  const stackPreferences = body.stackPreferences && typeof body.stackPreferences === "object"
+    ? body.stackPreferences
+    : {};
+  const prdInput = typeof body.prd === "string" ? body.prd.trim() : "";
+  const socraticAnswers = body.socraticAnswers && typeof body.socraticAnswers === "object"
+    ? body.socraticAnswers
+    : {};
+
+  emit(
+    makeTrace(
+      "init",
+      "Memulai Sintesis Full Agent Bundle (15+ File)",
+      `Model ${byok.model} (${byok.providerId}) · Membangun Project IR, Prisma Schema, OpenAPI 3.1, Rules, Living Docs, & Live Preview.`,
+    ),
+  );
+
+  const tags = {
+    frontend: stackPreferences.frontend ? [stackPreferences.frontend] : ["React + Vite"],
+    backend: stackPreferences.backend ? [stackPreferences.backend] : ["Hono"],
+    database: Array.isArray(stackPreferences.databases) && stackPreferences.databases.length
+      ? stackPreferences.databases
+      : ["PostgreSQL", "Prisma"],
+    auth: stackPreferences.auth ? [stackPreferences.auth] : ["Better Auth"],
+    appType: stackPreferences.appType ? [stackPreferences.appType] : ["Fullstack SaaS"],
+    scale: stackPreferences.scale ? [stackPreferences.scale] : ["100–1k"],
+  };
+
+  const enrichedIdea = [
+    prompt,
+    Object.keys(socraticAnswers).length
+      ? `\n\nArchitecture Decisions:\n${Object.entries(socraticAnswers).map(([k, v]) => `- ${k}: ${v}`).join("\n")}`
+      : "",
+    prdInput ? `\n\nApproved PRD Excerpt:\n${prdInput.slice(0, 2200)}` : "",
+  ].join("");
+
+  // Stage 1: Synthesize ProjectMeta via BYOK LLM
+  emit(
+    makeTrace(
+      "thinking",
+      `Thinking — Mengekstrak Metadata & Entitas Domain (${byok.model})`,
+      "Memetakan entitas, peran RBAC, alur bisnis utama, dan batasan teknis ke JSON terstruktur...",
+      { iteration: 1 },
+    ),
+  );
+
+  const tMeta = Date.now();
+  const metaUserPrompt = buildMetaPrompt(enrichedIdea, mode, tags);
+  const rawMeta = await callServerLLM({
+    providerId: byok.providerId,
+    customBase: byok.baseUrl,
+    apiKey: byok.apiKey,
+    model: byok.model,
+    systemPrompt: FORGE_META_SYS,
+    userPrompt: metaUserPrompt,
+    maxTokens: 6144,
+    temperature: 0.2,
+    jsonMode: true,
+    timeoutMs: 90000,
+  });
+
+  const parsedMeta = await parseStrictJsonWithRepair<any>(
+    rawMeta,
+    byok,
+    { systemPrompt: FORGE_META_SYS, userPrompt: metaUserPrompt },
+    emit,
+  );
+
+  const meta: any = {
+    projectName: typeof body.projectName === "string" && body.projectName.trim()
+      ? body.projectName.trim()
+      : parsedMeta.projectName || "Project",
+    oneLiner: parsedMeta.oneLiner || prompt.slice(0, 120),
+    appType: parsedMeta.appType || tags.appType[0],
+    tenancy: parsedMeta.tenancy,
+    isMultiTenant: parsedMeta.isMultiTenant ?? (parsedMeta.tenancy === "workspace"),
+    isAgent: mode === "agent",
+    techStack: {
+      framework: tags.frontend[0],
+      backend: tags.backend[0],
+      database: tags.database[0],
+      auth: tags.auth[0],
+      apiProto: "REST",
+      ...(parsedMeta.techStack || {}),
+    },
+    entities: Array.isArray(parsedMeta.entities) ? parsedMeta.entities : [],
+    roles: Array.isArray(parsedMeta.roles) && parsedMeta.roles.length ? parsedMeta.roles : ["admin", "member"],
+    coreFeatures: Array.isArray(parsedMeta.coreFeatures) ? parsedMeta.coreFeatures : [],
+    keyFlows: Array.isArray(parsedMeta.keyFlows) ? parsedMeta.keyFlows : [],
+    constraints: Array.isArray(parsedMeta.constraints) ? parsedMeta.constraints : [],
+    tags,
+  };
+
+  // Stage 2: Build Project IR + Deterministic Handoff Scaffold
+  meta.projectIR = buildProjectIR(meta, tags);
+  emit(
+    makeTrace(
+      "tool",
+      "Tool: build_project_ir & scaffold_engine",
+      `IR dibangun: ${meta.projectIR.entities.length} entitas, ${meta.projectIR.endpoints.length} endpoint REST, isolasi "${meta.projectIR.tenancy}". Menyusun 29 berkas scaffold deterministik...`,
+      { toolName: "build_project_ir", durationMs: Date.now() - tMeta },
+    ),
+  );
+
+  const scaffoldKeys = [
+    "agent_handoff",
+    "knowledge_handover",
+    "agent_index",
+    "prisma_schema",
+    "schema_md",
+    "openapi_yaml",
+    "bo_00",
+    "bo_01",
+    "bo_02",
+    "bo_03",
+    "agents_md",
+    "claude_md",
+    "cursor_mdc",
+    "cursorrules",
+    "windsurf_rules",
+    "clinerules",
+    "copilot_instructions",
+    "gemini_md",
+    "package_json",
+    "tsconfig_json",
+    "env_example",
+    "git_ignore",
+    "sync_script",
+    "mcp_server",
+    "server_routes_resource",
+    "api_client",
+    "src_resource_list",
+    "ci_workflow",
+    "vitest_smoke",
+  ];
+
+  const fileMap: Record<string, string> = {
+    ...(buildScaffoldBatch(scaffoldKeys, meta, tags, enrichedIdea) as Record<string, string>),
+  };
+  if (prdInput) {
+    fileMap.prd = prdInput;
+  }
+
+  // Stage 3: Generate core living docs via BYOK AI grounded in ProjectIR
+  const llmDocSpecs = [
+    ...(prdInput ? [] : [{ key: "prd", role: "docs", maxT: 2400, label: "PRD.md" }]),
+    { key: "arch_stack", role: "docs", maxT: 1800, label: "Architecture Stack" },
+    { key: "arch_dataflow", role: "docs", maxT: 2000, label: "Data Flow" },
+    { key: "api_conventions", role: "api", maxT: 2200, label: "API Conventions" },
+    { key: "design_tokens", role: "ui", maxT: 1800, label: "Design Tokens" },
+    { key: "domain_glossary", role: "docs", maxT: 1800, label: "Domain Glossary" },
+    { key: "adr_001", role: "docs", maxT: 1800, label: "ADR-001" },
+  ];
+
+  emit(
+    makeTrace(
+      "thinking",
+      `Menyintesis ${llmDocSpecs.length} Dokumen Arsitektur Hidup (${byok.model})`,
+      `Mengisi ${llmDocSpecs.map((s) => s.label).join(", ")} berbasis kontrak Prisma & OpenAPI 3.1...`,
+    ),
+  );
+
+  const docWarnings: string[] = [];
+  const tDocs = Date.now();
+  const settled = await Promise.allSettled(
+    llmDocSpecs.map(async (spec) => {
+      const content = await callServerLLM({
+        providerId: byok.providerId,
+        customBase: byok.baseUrl,
+        apiKey: byok.apiKey,
+        model: byok.model,
+        systemPrompt: EXPERT_PROMPTS[spec.role as keyof typeof EXPERT_PROMPTS] || FORGE_ENGINEER_BASE,
+        userPrompt: buildFilePrompt(spec.key, meta, enrichedIdea, tags, null, {
+          schema_md: fileMap.schema_md,
+          openapi_yaml: fileMap.openapi_yaml,
+        }),
+        maxTokens: Math.max(spec.maxT, 3200),
+        temperature: 0.2,
+        timeoutMs: 45000,
+      });
+      if (content && content.trim().length > 40) {
+        fileMap[spec.key] = content;
+        emit(
+          makeTrace(
+            "tool",
+            `Dokumen selesai: ${spec.label}`,
+            `${content.length.toLocaleString("id-ID")} karakter tersintesis dari ${byok.model}.`,
+            { toolName: `doc_${spec.key}` },
+          ),
+        );
+      } else {
+        fileMap[spec.key] = buildFallbackLivingDoc(spec.key, meta, meta.projectIR, enrichedIdea);
+        docWarnings.push(`${spec.key}: menggunakan fallback IR (respons model kosong)`);
+      }
+      return spec.key;
+    }),
+  );
+
+  settled.forEach((res, idx) => {
+    if (res.status === "rejected") {
+      const failedKey = llmDocSpecs[idx]?.key || "doc";
+      const reason = res.reason instanceof Error ? res.reason.message : String(res.reason);
+      fileMap[failedKey] = buildFallbackLivingDoc(failedKey, meta, meta.projectIR, enrichedIdea);
+      docWarnings.push(`${failedKey}: fallback IR (${reason})`);
+    }
+  });
+
+  // Re-compile IDE rules now that full living docs exist
+  Object.assign(
+    fileMap,
+    buildScaffoldBatch(
+      ["agents_md", "claude_md", "cursor_mdc", "windsurf_rules", "clinerules"],
+      meta,
+      tags,
+      enrichedIdea,
+      fileMap,
+    ),
+  );
+
+  emit(
+    makeTrace(
+      "tool",
+      "Tool: compile_agent_rules & root_handoff_pack",
+      `Menyusun ulang AGENTS.md, CLAUDE.md, .cursorrules, .clinerules, DESIGN.md, ARCHITECTURE.md, API_CONTRACT.md, BUILD_ORDER.md, TESTING_PLAN.md, DEPLOYMENT.md, & HANDOFF.md.`,
+      { toolName: "compile_agent_rules", durationMs: Date.now() - tDocs },
+    ),
+  );
+
+  const grillQuestions = Array.isArray(body.grillQuestions) ? body.grillQuestions : [];
+  const stackRationale = body.stackRationale && typeof body.stackRationale === "object"
+    ? body.stackRationale
+    : {};
+
+  const questionLookup = new Map<string, any>();
+  for (const q of grillQuestions) {
+    if (q?.id) questionLookup.set(String(q.id), q);
+  }
+
+  const decisionsSummaryMd = Object.entries(socraticAnswers)
+    .filter(([, v]) => String(v || "").trim())
+    .map(([k, v]) => {
+      const q = questionLookup.get(k);
+      return q?.question
+        ? `| ${q.affects || q.category || k} | ${q.question} | ${v} | ${q.edgeCaseRisk || "Validated"} |`
+        : `| ${k} | Keputusan Arsitektur | ${v} | Validated |`;
+    })
+    .join("\n");
+
+  // Stage 4: Build explicit root-level Agent Handoff Pack artifacts
+  const designMd = [
+    `# DESIGN.md — ${meta.projectName}`,
+    ``,
+    `> Dokumen sistem desain untuk AI coding agent (adaptif domain, tipografi terukur, hierarki visual bersih).`,
+    ``,
+    fileMap.design_tokens || buildFallbackLivingDoc("design_tokens", meta, meta.projectIR, enrichedIdea),
+    ``,
+    `## Guardrails Desain & UI`,
+    `- Hindari dekorasi generik berlebihan, warna neon acak, atau badge pil statis untuk metadata sekunder.`,
+    `- Gunakan skala tipografi tegas, angka tabular (\`tabular-nums\`) untuk metrik/nominal/durasi, dan 1px hairline border.`,
+    `- Pastikan responsif penuh pada Desktop (1440px) dan Mobile (390px) tanpa overflow horizontal.`,
+  ].join("\n");
+
+  const architectureMd = [
+    `# ARCHITECTURE.md — ${meta.projectName}`,
+    ``,
+    `## 1. Stack Pilihan & Rasional`,
+    ...Object.entries(meta.techStack || {}).map(([layer, tech]) => {
+      const reason = stackRationale?.rationaleByLayer?.[layer] || "";
+      return `- **${layer}**: ${tech}${reason ? ` — ${reason}` : ""}`;
+    }),
+    stackRationale?.tradeOffSummary ? `\n**Ringkasan Trade-off:** ${stackRationale.tradeOffSummary}` : "",
+    ``,
+    `## 2. Stack & Alur Data`,
+    fileMap.arch_stack || "",
+    ``,
+    fileMap.arch_dataflow || "",
+    ``,
+    `## 3. Keputusan Grill-Me (Architecture Decision Log)`,
+    decisionsSummaryMd
+      ? `| Area | Pertanyaan Kritis | Keputusan Final | Risiko Termitigasi |\n| --- | --- | --- | --- |\n${decisionsSummaryMd}`
+      : `- Isolasi tenancy: \`${meta.projectIR.tenancy}\``,
+    ``,
+    fileMap.adr_001 || "",
+  ].join("\n");
+
+  const apiContractMd = [
+    `# API_CONTRACT.md — ${meta.projectName}`,
+    ``,
+    `Kontrak OpenAPI 3.1 lengkap tersedia di \`.agent/api/openapi.yaml\`.`,
+    ``,
+    fileMap.api_conventions || "",
+    ``,
+    `## Endpoint Matrix`,
+    `| Method | Path | Entity | Auth |`,
+    `| --- | --- | --- | --- |`,
+    ...(meta.projectIR.endpoints || []).map(
+      (ep: any) => `| \`${ep.method}\` | \`${ep.path}\` | ${ep.entity} | ${ep.auth === false ? "Public" : "Required"} |`,
+    ),
+  ].join("\n");
+
+  const buildOrderMd = [
+    `# BUILD_ORDER.md — ${meta.projectName}`,
+    ``,
+    `Ikuti urutan eksekusi bertahap ini agar AI coding agent membangun dari fondasi tanpa konflik kontrak:`,
+    ``,
+    fileMap.bo_00 || "",
+    ``,
+    fileMap.bo_01 || "",
+    ``,
+    fileMap.bo_02 || "",
+    ``,
+    fileMap.bo_03 || "",
+  ].join("\n");
+
+  const testingPlanMd = [
+    `# TESTING_PLAN.md — ${meta.projectName}`,
+    ``,
+    `## 1. Unit & Contract Validation`,
+    `- Validasi seluruh schema input API (Zod) dan isolasi tenancy (\`${meta.projectIR.tenancy}\`).`,
+    `- Uji seluruh entitas inti: ${(meta.projectIR.entities || []).map((e: any) => e.modelName).join(", ") || "Core entities"}.`,
+    ``,
+    `## 2. Mitigasi Edge Case dari Sesi Grill-Me`,
+    ...(Array.isArray(stackRationale?.keyRisksMitigated) && stackRationale.keyRisksMitigated.length
+      ? stackRationale.keyRisksMitigated.map((r: string) => `- [ ] Verifikasi: ${r}`)
+      : [`- [ ] Verifikasi isolasi data antar workspace/user`, `- [ ] Verifikasi penanganan error & retry idempoten`]),
+    ``,
+    `## 3. Verification Gate Sebelum Release`,
+    `\`\`\`bash`,
+    `npm run lint && npm run typecheck && npm test && npm run build`,
+    `\`\`\``,
+  ].join("\n");
+
+  const deploymentMd = [
+    `# DEPLOYMENT.md — ${meta.projectName}`,
+    ``,
+    `## 1. Temporary Interactive Preview (InstaBox Metal · 24h TTL)`,
+    `- Folder preview: \`preview/index.html\` (tar+gzip <= 900 KB).`,
+    `- Deploy via Mantra Forge Studio V3 (Hybrid CLI/API) atau manual:`,
+    `\`\`\`bash`,
+    `cd ~/projects/preview-bridge`,
+    `python3 bridge.py new ./preview --name ${toSafePreviewSlug(meta.projectName)}`,
+    `\`\`\``,
+    ``,
+    `## 2. Production VPS (Debian 13 + Dokploy / Docker)`,
+    `- Siapkan environment variable dari \`.env.example\`.`,
+    `- Jalankan migrasi database (\`npx prisma db push\` / \`prisma migrate deploy\`).`,
+    `- Build aplikasi (\`npm run build\`) dan arahkan healthcheck ke \`GET /api/health\`.`,
+  ].join("\n");
+
+  const handoffMd = [
+    `# HANDOFF.md — AI Coding Agent Master Entry (${meta.projectName})`,
+    ``,
+    `Dokumen ini adalah titik masuk utama untuk Cursor, Claude Code, Codex, Windsurf, atau Cline.`,
+    ``,
+    `## Urutan Baca Wajib Agent`,
+    `1. \`AGENTS.md\` & \`CLAUDE.md\` — aturan ketat repository & larangan regresi`,
+    `2. \`PRD.md\` — kebutuhan produk & keputusan Grill-Me`,
+    `3. \`DESIGN.md\` — sistem desain, palet warna, tipografi, dan aturan UI`,
+    `4. \`ARCHITECTURE.md\` — stack terpilih, rasional, dan alur data`,
+    `5. \`prisma/schema.prisma\` & \`.agent/api/openapi.yaml\` — kontrak data & API tunggal`,
+    `6. \`BUILD_ORDER.md\` — urutan implementasi fase demi fase`,
+    `7. \`TESTING_PLAN.md\` & \`DEPLOYMENT.md\` — gerbang verifikasi & rilis`,
+    `8. \`preview/index.html\` — prototipe interaktif multi-view untuk validasi visual`,
+    ``,
+    `---`,
+    ``,
+    fileMap.agent_handoff || "",
+  ].join("\n");
+
+  // Stage 5: Validate contracts, compute completeness, build IR-driven Live Mockup & derive tasks
+  const validation = validatePack(fileMap, meta);
+  const validationSummary = getValidationSummary(validation);
+  const irConsistency = checkIRConsistency(fileMap, meta, tags);
+  const completeness = buildCompletenessReport(fileMap, validationSummary, irConsistency);
+  const blueprint = buildBlueprintFromIR(meta.projectIR, meta);
+  const tasks = deriveTasksFromSynthesis(meta, meta.projectIR, fileMap, completeness);
+  const mockupHtml = buildLiveMockupHtmlFromIR(meta, meta.projectIR, fileMap.prd || prdInput, prompt);
+
+  let previewGzipBytes: number;
+  try {
+    const packed = createPreviewTarGzBuffer(
+      buildPreviewBundleFiles({
+        projectName: meta.projectName,
+        slug: toSafePreviewSlug(meta.projectName),
+        mockupHtml,
+        stack: meta.techStack,
+        fileCount: Object.keys(fileMap).length + 8,
+      }),
+    );
+    previewGzipBytes = packed.sizeBytes;
+  } catch {
+    previewGzipBytes = Buffer.byteLength(mockupHtml, "utf8");
+  }
+
+  emit(
+    makeTrace(
+      "validate",
+      `Validasi Kontrak & Live Preview Selesai (Skor ${completeness.score}%)`,
+      `IR Consistency: ${irConsistency?.valid !== false ? "Valid" : "Perlu cek"} · Live Preview ${Math.ceil(previewGzipBytes / 1024)} KB gzipped (batas 900 KB).`,
+      { toolName: "validate_pack_and_ir", score: completeness.score },
+    ),
+  );
+
+  // Sync active pack for authenticated user so MCP & ACP immediately reflect this pack
+  try {
+    const session = await auth.api.getSession({ headers: reqHeaders });
+    if (session?.user?.id) {
+      saveActivePackForUser(session.user.id, {
+        projectName: meta.projectName,
+        idea: prompt,
+        meta: { ...meta, tags },
+        files: {
+          ...fileMap,
+          design_md: designMd,
+          architecture_md: architectureMd,
+          handoff_md: handoffMd,
+        },
+      });
+    }
+  } catch {
+    // Optional sync for guest users
+  }
+
+  const valMap = validation as Record<string, any>;
+  const valSummary = validationSummary as any;
+
+  const categorizeFilePath = (filePath: string): string => {
+    const low = filePath.toLowerCase();
+    if (low.startsWith("preview/") || low.startsWith("mockup/")) return "preview";
+    if (
+      low === "agents.md" ||
+      low === "claude.md" ||
+      low === "gemini.md" ||
+      low === "handoff.md" ||
+      low.includes("cursor") ||
+      low.includes("windsurf") ||
+      low.includes("cline") ||
+      low.includes("copilot") ||
+      low.includes("handoff")
+    ) {
+      return "agent-rules";
+    }
+    if (
+      low === "prd.md" ||
+      low === "design.md" ||
+      low === "build_order.md" ||
+      low === "testing_plan.md" ||
+      low === "deployment.md" ||
+      low.includes("design-system") ||
+      low.includes("prd") ||
+      low.includes("glossary")
+    ) {
+      return "spec-design";
+    }
+    if (
+      low === "architecture.md" ||
+      low === "api_contract.md" ||
+      low.includes("prisma") ||
+      low.includes("openapi") ||
+      low.includes("schema") ||
+      low.includes("adr") ||
+      low.includes("architecture")
+    ) {
+      return "architecture-schema";
+    }
+    return "starter-code";
+  };
+
+  const existingPaths = new Set<string>();
+  const baseFiles = Object.entries(fileMap).map(([key, content]) => {
+    const filePath = getScaffoldFilePath(key, meta, tags) || FMAP[key]?.fn || key;
+    existingPaths.add(filePath);
+    const name = filePath.split("/").pop() || filePath;
+    const type = filePath.endsWith(".md") || filePath.endsWith(".mdc")
+      ? "markdown"
+      : filePath.endsWith(".json")
+      ? "json"
+      : "code";
+    return {
+      key,
+      path: filePath,
+      name,
+      type,
+      category: categorizeFilePath(filePath),
+      content,
+      validationStatus: valMap[key]?.status || "pass",
+    };
+  });
+
+  const guaranteedRootFiles = [
+    { key: "root_handoff_md", path: "HANDOFF.md", type: "markdown", content: handoffMd },
+    { key: "root_prd_md", path: "PRD.md", type: "markdown", content: fileMap.prd || prdInput },
+    { key: "root_design_md", path: "DESIGN.md", type: "markdown", content: designMd },
+    { key: "root_architecture_md", path: "ARCHITECTURE.md", type: "markdown", content: architectureMd },
+    { key: "root_api_contract_md", path: "API_CONTRACT.md", type: "markdown", content: apiContractMd },
+    { key: "root_build_order_md", path: "BUILD_ORDER.md", type: "markdown", content: buildOrderMd },
+    { key: "root_testing_plan_md", path: "TESTING_PLAN.md", type: "markdown", content: testingPlanMd },
+    { key: "root_deployment_md", path: "DEPLOYMENT.md", type: "markdown", content: deploymentMd },
+    { key: "preview_index_html", path: "preview/index.html", type: "code", content: mockupHtml },
+    { key: "mockup_html", path: "mockup/index.html", type: "code", content: mockupHtml },
+  ]
+    .filter((f) => !existingPaths.has(f.path))
+    .map((f) => ({
+      key: f.key,
+      path: f.path,
+      name: f.path.split("/").pop() || f.path,
+      type: f.type,
+      category: categorizeFilePath(f.path),
+      content: f.content,
+      validationStatus: "pass",
+    }));
+
+  const files = [...guaranteedRootFiles, ...baseFiles];
+  const durationMs = Date.now() - startedAt;
+
+  emit(
+    makeTrace(
+      "done",
+      `Full Agent Bundle "${meta.projectName}" Selesai (${files.length} berkas)`,
+      `Skor kelengkapan ${completeness.score}% · ${(durationMs / 1000).toFixed(1)} detik.`,
+      { score: completeness.score, durationMs },
+    ),
+  );
+
+  const logs = [
+    `[BYOK Harness] Model ${byok.model} synthesized ${meta.projectName} (${meta.projectIR.entities.length} IR entities, tenancy=${meta.projectIR.tenancy}).`,
+    `[Full Agent Pack] Generated ${files.length} files including HANDOFF.md, PRD.md, DESIGN.md, ARCHITECTURE.md, prisma/schema.prisma, and .agent/api/openapi.yaml.`,
+    `[Live Preview] Interactive HTML5 bundle ready (${Math.ceil(previewGzipBytes / 1024)} KB / ${Math.floor(MAX_PREVIEW_GZIP_BYTES / 1024)} KB gzipped for InstaBox).`,
+    `[Validator] Quality score ${valSummary.score ?? valSummary.passRate ?? 0}% (${valSummary.passed}/${valSummary.total} pass) | Handoff completeness ${completeness.score}%.`,
+    ...(docWarnings.length ? [`[Partial Warning] ${docWarnings.join(" | ")}`] : []),
+  ];
+
+  return {
+    ok: true,
+    projectName: meta.projectName,
+    detectedArchetype: meta.appType,
+    meta,
+    projectIR: meta.projectIR,
+    blueprint,
+    mockupHtml,
+    previewGzipBytes,
+    maxPreviewGzipBytes: MAX_PREVIEW_GZIP_BYTES,
+    files,
+    fileMap,
+    validation,
+    validationSummary,
+    irConsistency,
+    completeness,
+    tasks,
+    logs,
+    trace,
+    durationMs,
+  };
+}
+
+/**
  * POST /api/studio/initial-questions
  * Uses the user's BYOK AI model to determine opening discovery questions dynamically.
  */
@@ -395,7 +925,7 @@ studioHarnessRouter.post("/api/studio/initial-questions", async (c) => {
     const idea = typeof body.idea === "string" ? body.idea.trim() : "";
     const focus = typeof body.focus === "string" ? body.focus.trim() : "";
 
-    const sysPrompt = `You are a Principal Software Architect running Grill-Me initial discovery inside a commercial BYOK Specification & Agent Handoff Harness.
+    const sysPrompt = `You are a Principal Software Architect running Grill-Me initial discovery inside a general-purpose BYOK Specification & Agent Handoff Harness.
 Identify the 4 highest-leverage unresolved assumptions (Target User & Pain, Core Data Entities, Auth/Tenancy Boundary, Primary Workflow & Failure Mode) in clear Indonesian.
 Return ONLY valid raw JSON with this exact shape:
 {
@@ -431,7 +961,7 @@ Include 4 distinct, non-generic questions. Keep internal reasoning ultra-brief a
       jsonMode: true,
     });
 
-    const parsed = await parseStrictJson<{
+    const parsed = await parseStrictJsonWithRepair<{
       headline?: string;
       subheadline?: string;
       detectedDomain?: string;
@@ -460,7 +990,7 @@ Include 4 distinct, non-generic questions. Keep internal reasoning ultra-brief a
 
 /**
  * POST /api/studio/socratic
- * Uses BYOK AI model to analyze the user's idea + initial answers and generate deep Socratic deliberation questions.
+ * JSON endpoint for Deep Grill Me (powered by Agentic Tool + Thinking + Audit Loop).
  */
 studioHarnessRouter.post("/api/studio/socratic", async (c) => {
   const startedAt = Date.now();
@@ -470,96 +1000,153 @@ studioHarnessRouter.post("/api/studio/socratic", async (c) => {
     if (!byokRes.ok) {
       return c.json({ ok: false, code: "BYOK_REQUIRED", error: byokRes.error }, 400);
     }
-    const { byok } = byokRes;
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (prompt.length < 15) {
       return c.json({ ok: false, error: "Deskripsi ide minimal 15 karakter." }, 400);
     }
 
-    const round = Number(body.round) === 2 ? 2 : 1;
-    const initialAnswers = body.initialAnswers && typeof body.initialAnswers === "object"
-      ? body.initialAnswers
-      : {};
-    const previousAnswers = body.previousAnswers && typeof body.previousAnswers === "object"
-      ? body.previousAnswers
-      : {};
-    const answersStr = Object.entries({ ...initialAnswers, ...previousAnswers })
-      .filter(([, v]) => String(v || "").trim())
-      .map(([k, v]) => `- ${k}: ${v}`)
-      .join("\n");
-
-    const sysPrompt = `You are a Principal Systems Architect conducting a relentless Grill-Me Architectural Interrogation (Round ${round}).
-Walk down every unresolved branch of the architecture tree (Data/Schema, Auth/Tenancy, State/Concurrency, Failure Modes & Edge Cases, MVP Scope).
-For EVERY question:
-- Specify "affects" (which layer/artifact it changes, e.g. "Prisma Schema & Tenancy").
-- Specify "edgeCaseRisk" (what breaks in production if decided carelessly).
-- Provide 3 concrete options where EXACTLY ONE option has "recommended": true (your recommended default with trade-off rationale).
-${round === 2 ? "Because this is Round 2, do NOT repeat questions already answered; drill strictly deeper into edge cases, concurrency, error recovery, and authorization boundaries." : ""}
-Return ONLY valid raw JSON:
-{
-  "projectName": "Concise PascalCase or clean product name",
-  "detectedArchetype": "Specific domain classification",
-  "refinedIntent": "Crisp 2-4 sentence architectural specification preserving user intent",
-  "recommendedStack": {
-    "framework": "React + Vite",
-    "backend": "Hono",
-    "database": "SQLite",
-    "auth": "Better Auth"
-  },
-  "questions": [
-    {
-      "id": "${round === 2 ? "q_r2_1" : "q_1"}",
-      "category": "architecture | storage | auth | scale | ai",
-      "affects": "Schema, API & Tenancy",
-      "question": "Specific architectural trade-off question in Indonesian",
-      "explanation": "Why this decision changes schema, API, or deployment",
-      "edgeCaseRisk": "Concrete production failure mode if left ambiguous",
-      "options": [
-        { "label": "Option 1", "value": "opt_1", "description": "Concrete trade-off", "recommended": true },
-        { "label": "Option 2", "value": "opt_2", "description": "Concrete trade-off", "recommended": false },
-        { "label": "Option 3", "value": "opt_3", "description": "Concrete trade-off", "recommended": false }
-      ]
-    }
-  ]
-}
-Generate ${round === 2 ? "3 to 4" : "4 to 5"} sharp, concise questions tailored strictly to this user's domain. Keep internal reasoning ultra-brief and return ONLY compact valid JSON.`;
-
-    const userPrompt = `IDEA:\n${prompt}\n\n${round === 2 ? "PRIOR GRILL DECISIONS" : "DISCOVERY ANSWERS"}:\n${answersStr || "None"}`;
-    const raw = await callServerLLM({
-      providerId: byok.providerId,
-      customBase: byok.baseUrl,
-      apiKey: byok.apiKey,
-      model: byok.model,
-      systemPrompt: sysPrompt,
-      userPrompt,
-      maxTokens: 6144,
-      temperature: 0.25,
-      jsonMode: true,
+    const result = await runAgenticGrillMe({
+      prompt,
+      round: Number(body.round) === 2 ? 2 : 1,
+      initialAnswers: body.initialAnswers && typeof body.initialAnswers === "object" ? body.initialAnswers : {},
+      previousAnswers: body.previousAnswers && typeof body.previousAnswers === "object" ? body.previousAnswers : {},
+      byok: byokRes.byok,
     });
 
-    const parsed = await parseStrictJson<{
-      projectName?: string;
-      detectedArchetype?: string;
-      refinedIntent?: string;
-      recommendedStack?: Record<string, string>;
-      questions?: any[];
-    }>(raw, byok, { systemPrompt: sysPrompt, userPrompt });
+    return c.json(result);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return c.json({ ok: false, error: msg, latencyMs: Date.now() - startedAt }, 400);
+  }
+});
 
-    const questions = Array.isArray(parsed.questions) ? parsed.questions : [];
-    if (questions.length === 0) {
-      throw new Error("Model BYOK gagal menghasilkan daftar pertanyaan Socratic.");
+/**
+ * POST /api/studio/socratic-stream
+ * Verbose SSE streaming endpoint for Deep Grill Me (Tool -> Thinking -> Audit -> Loop).
+ */
+studioHarnessRouter.post("/api/studio/socratic-stream", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const byokRes = extractByokOrFail(body);
+  if (!byokRes.ok) {
+    return c.json({ ok: false, code: "BYOK_REQUIRED", error: byokRes.error }, 400);
+  }
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (prompt.length < 15) {
+    return c.json({ ok: false, error: "Deskripsi ide minimal 15 karakter." }, 400);
+  }
+
+  return streamVerbosePipeline(c, (emit) =>
+    runAgenticGrillMe(
+      {
+        prompt,
+        round: Number(body.round) === 2 ? 2 : 1,
+        initialAnswers: body.initialAnswers && typeof body.initialAnswers === "object" ? body.initialAnswers : {},
+        previousAnswers: body.previousAnswers && typeof body.previousAnswers === "object" ? body.previousAnswers : {},
+        byok: byokRes.byok,
+      },
+      emit,
+    ),
+  );
+});
+
+/**
+ * POST /api/studio/stack-prd
+ * Unified sequential JSON endpoint: Tools -> Stack Thinking & Audit Loop -> Stack-Aware PRD Thinking & Audit Loop.
+ */
+studioHarnessRouter.post("/api/studio/stack-prd", async (c) => {
+  const startedAt = Date.now();
+  try {
+    const body = await c.req.json().catch(() => ({}));
+    const byokRes = extractByokOrFail(body);
+    if (!byokRes.ok) {
+      return c.json({ ok: false, code: "BYOK_REQUIRED", error: byokRes.error }, 400);
     }
+    const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+    if (prompt.length < 15) {
+      return c.json({ ok: false, error: "Deskripsi ide minimal 15 karakter." }, 400);
+    }
+
+    const result = await runAgenticStackAndPrd({
+      prompt,
+      projectName: typeof body.projectName === "string" ? body.projectName : "",
+      detectedArchetype: typeof body.detectedArchetype === "string" ? body.detectedArchetype : "",
+      grillQuestions: Array.isArray(body.grillQuestions) ? body.grillQuestions : [],
+      socraticAnswers: body.socraticAnswers && typeof body.socraticAnswers === "object" ? body.socraticAnswers : {},
+      byok: byokRes.byok,
+    });
+
+    return c.json(result);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return c.json({ ok: false, error: msg, latencyMs: Date.now() - startedAt }, 400);
+  }
+});
+
+/**
+ * POST /api/studio/stack-prd-stream
+ * Verbose SSE streaming endpoint for unified AI Pick Stack + Comprehensive PRD.
+ */
+studioHarnessRouter.post("/api/studio/stack-prd-stream", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const byokRes = extractByokOrFail(body);
+  if (!byokRes.ok) {
+    return c.json({ ok: false, code: "BYOK_REQUIRED", error: byokRes.error }, 400);
+  }
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (prompt.length < 15) {
+    return c.json({ ok: false, error: "Deskripsi ide minimal 15 karakter." }, 400);
+  }
+
+  return streamVerbosePipeline(c, (emit) =>
+    runAgenticStackAndPrd(
+      {
+        prompt,
+        projectName: typeof body.projectName === "string" ? body.projectName : "",
+        detectedArchetype: typeof body.detectedArchetype === "string" ? body.detectedArchetype : "",
+        grillQuestions: Array.isArray(body.grillQuestions) ? body.grillQuestions : [],
+        socraticAnswers: body.socraticAnswers && typeof body.socraticAnswers === "object" ? body.socraticAnswers : {},
+        byok: byokRes.byok,
+      },
+      emit,
+    ),
+  );
+});
+
+/**
+ * POST /api/studio/stack (Backward-compatible endpoint upgraded with Agentic Engine)
+ */
+studioHarnessRouter.post("/api/studio/stack", async (c) => {
+  const startedAt = Date.now();
+  try {
+    const body = await c.req.json().catch(() => ({}));
+    const byokRes = extractByokOrFail(body);
+    if (!byokRes.ok) {
+      return c.json({ ok: false, code: "BYOK_REQUIRED", error: byokRes.error }, 400);
+    }
+    const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+    if (prompt.length < 15) {
+      return c.json({ ok: false, error: "Deskripsi ide minimal 15 karakter." }, 400);
+    }
+
+    const combined = await runAgenticStackAndPrd({
+      prompt,
+      projectName: typeof body.projectName === "string" ? body.projectName : "",
+      detectedArchetype: typeof body.detectedArchetype === "string" ? body.detectedArchetype : "",
+      grillQuestions: Array.isArray(body.grillQuestions) ? body.grillQuestions : [],
+      socraticAnswers: body.socraticAnswers && typeof body.socraticAnswers === "object" ? body.socraticAnswers : {},
+      byok: byokRes.byok,
+    });
 
     return c.json({
       ok: true,
-      round,
-      projectName: parsed.projectName || "MantraProject",
-      detectedArchetype: parsed.detectedArchetype || "Custom Fullstack System",
-      refinedIntent: parsed.refinedIntent || prompt,
-      recommendedStack: parsed.recommendedStack || {},
-      questions,
-      model: byok.model,
-      latencyMs: Date.now() - startedAt,
+      stack: combined.stack,
+      rationaleByLayer: combined.rationaleByLayer,
+      tradeOffSummary: combined.tradeOffSummary,
+      keyRisksMitigated: combined.keyRisksMitigated,
+      qualityReport: combined.qualityReport,
+      trace: combined.trace,
+      model: combined.model,
+      latencyMs: combined.latencyMs,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -568,8 +1155,7 @@ Generate ${round === 2 ? "3 to 4" : "4 to 5"} sharp, concise questions tailored 
 });
 
 /**
- * POST /api/studio/prd
- * Synthesizes a project-specific Markdown PRD using the user's BYOK AI model.
+ * POST /api/studio/prd (Backward-compatible endpoint upgraded with Agentic Engine)
  */
 studioHarnessRouter.post("/api/studio/prd", async (c) => {
   const startedAt = Date.now();
@@ -579,86 +1165,30 @@ studioHarnessRouter.post("/api/studio/prd", async (c) => {
     if (!byokRes.ok) {
       return c.json({ ok: false, code: "BYOK_REQUIRED", error: byokRes.error }, 400);
     }
-    const { byok } = byokRes;
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (!prompt) {
       return c.json({ ok: false, error: "Prompt ide proyek wajib diisi." }, 400);
     }
 
-    const initialAnswers = body.initialAnswers && typeof body.initialAnswers === "object"
-      ? body.initialAnswers
-      : {};
-    const socraticAnswers = body.socraticAnswers && typeof body.socraticAnswers === "object"
-      ? body.socraticAnswers
-      : {};
-    const grillQuestions = Array.isArray(body.grillQuestions) ? body.grillQuestions : [];
-    const projectName = typeof body.projectName === "string" && body.projectName.trim()
-      ? body.projectName.trim()
-      : "Project";
-    const archetype = typeof body.detectedArchetype === "string" && body.detectedArchetype.trim()
-      ? body.detectedArchetype.trim()
-      : "Fullstack Application";
-
-    const questionLookup = new Map<string, any>();
-    for (const q of grillQuestions) {
-      if (q?.id) questionLookup.set(String(q.id), q);
-    }
-
-    const answersText = Object.entries({ ...initialAnswers, ...socraticAnswers })
-      .filter(([, v]) => String(v || "").trim())
-      .map(([k, v]) => {
-        const q = questionLookup.get(k);
-        return q?.question
-          ? `- [${q.affects || q.category || k}] ${q.question} => Decision: ${v}${q.edgeCaseRisk ? ` (Risk mitigated: ${q.edgeCaseRisk})` : ""}`
-          : `- ${k}: ${v}`;
-      })
-      .join("\n");
-
-    const prdMarkdown = await callServerLLM({
-      providerId: byok.providerId,
-      customBase: byok.baseUrl,
-      apiKey: byok.apiKey,
-      model: byok.model,
-      systemPrompt: EXPERT_PROMPTS.docs,
-      userPrompt: `Write a complete, ship-ready Product Requirements Document (PRD) in Markdown with YAML frontmatter for:
-Project Name: ${projectName}
-Domain Archetype: ${archetype}
-Idea: ${prompt}
-Grill-Me Architecture Deliberation Decisions:
-${answersText || "- Use best-practice pragmatic architecture matching the domain."}
-
-Include:
-1. Executive Summary & Target Personas
-2. Architectural Decisions & Edge-Case Mitigations (Markdown table referencing the Grill-Me decisions above)
-3. Core Entities & Domain Boundaries
-4. MVP Functional Requirements (P0/P1/P2)
-5. Non-Functional, Auth/Tenancy & Security Requirements
-6. Acceptance & Handoff Exit Criteria`,
-      maxTokens: 4096,
-      temperature: 0.25,
+    const combined = await runAgenticStackAndPrd({
+      prompt,
+      projectName: typeof body.projectName === "string" ? body.projectName : "",
+      detectedArchetype: typeof body.detectedArchetype === "string" ? body.detectedArchetype : "",
+      grillQuestions: Array.isArray(body.grillQuestions) ? body.grillQuestions : [],
+      socraticAnswers: {
+        ...(body.initialAnswers && typeof body.initialAnswers === "object" ? body.initialAnswers : {}),
+        ...(body.socraticAnswers && typeof body.socraticAnswers === "object" ? body.socraticAnswers : {}),
+      },
+      byok: byokRes.byok,
     });
-
-    const finalPrd =
-      prdMarkdown && prdMarkdown.trim().length > 40
-        ? prdMarkdown
-        : buildFallbackLivingDoc(
-            "prd",
-            {
-              projectName,
-              appType: archetype,
-              oneLiner: prompt,
-              techStack: {},
-            },
-            { tenancy: "user", entities: [], endpoints: [] },
-            prompt,
-            answersText,
-          );
 
     return c.json({
       ok: true,
-      prd: finalPrd,
-      model: byok.model,
-      latencyMs: Date.now() - startedAt,
+      prd: combined.prd,
+      qualityReport: combined.qualityReport,
+      trace: combined.trace,
+      model: combined.model,
+      latencyMs: combined.latencyMs,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -668,8 +1198,7 @@ Include:
 
 /**
  * POST /api/studio/synthesize
- * Full BYOK Documentation & Agent Handoff Harness:
- * Meta JSON -> ProjectIR -> Deterministic Scaffold + OpenAPI 3.1 -> Living Docs -> Cross-file Validation + Completeness + Active Pack Sync.
+ * JSON endpoint for Full Agent Bundle synthesis.
  */
 studioHarnessRouter.post("/api/studio/synthesize", async (c) => {
   const startedAt = Date.now();
@@ -679,272 +1208,37 @@ studioHarnessRouter.post("/api/studio/synthesize", async (c) => {
     if (!byokRes.ok) {
       return c.json({ ok: false, code: "BYOK_REQUIRED", error: byokRes.error }, 400);
     }
-    const { byok } = byokRes;
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (prompt.length < 15) {
       return c.json({ ok: false, error: "Deskripsi ide minimal 15 karakter untuk sintesis handoff." }, 400);
     }
 
-    const mode = body.mode === "agent" ? "agent" : "app";
-    const stackPreferences = body.stackPreferences && typeof body.stackPreferences === "object"
-      ? body.stackPreferences
-      : {};
-    const prdInput = typeof body.prd === "string" ? body.prd.trim() : "";
-    const socraticAnswers = body.socraticAnswers && typeof body.socraticAnswers === "object"
-      ? body.socraticAnswers
-      : {};
-
-    const tags = {
-      frontend: stackPreferences.frontend ? [stackPreferences.frontend] : ["React + Vite"],
-      backend: stackPreferences.backend ? [stackPreferences.backend] : ["Hono"],
-      database: Array.isArray(stackPreferences.databases) && stackPreferences.databases.length
-        ? stackPreferences.databases
-        : ["SQLite", "Prisma"],
-      auth: stackPreferences.auth ? [stackPreferences.auth] : ["Better Auth"],
-      appType: stackPreferences.appType ? [stackPreferences.appType] : ["SaaS"],
-      scale: stackPreferences.scale ? [stackPreferences.scale] : ["100–1k"],
-    };
-
-    const enrichedIdea = [
-      prompt,
-      Object.keys(socraticAnswers).length
-        ? `\n\nArchitecture Decisions:\n${Object.entries(socraticAnswers).map(([k, v]) => `- ${k}: ${v}`).join("\n")}`
-        : "",
-      prdInput ? `\n\nApproved PRD Excerpt:\n${prdInput.slice(0, 1800)}` : "",
-    ].join("");
-
-    // Stage 1: Synthesize ProjectMeta via BYOK LLM
-    const metaUserPrompt = buildMetaPrompt(enrichedIdea, mode, tags);
-    const rawMeta = await callServerLLM({
-      providerId: byok.providerId,
-      customBase: byok.baseUrl,
-      apiKey: byok.apiKey,
-      model: byok.model,
-      systemPrompt: FORGE_META_SYS,
-      userPrompt: metaUserPrompt,
-      maxTokens: 6144,
-      temperature: 0.2,
-      jsonMode: true,
-    });
-
-    const parsedMeta = await parseStrictJson<any>(rawMeta, byok, {
-      systemPrompt: FORGE_META_SYS,
-      userPrompt: metaUserPrompt,
-    });
-    const meta: any = {
-      projectName: typeof body.projectName === "string" && body.projectName.trim()
-        ? body.projectName.trim()
-        : parsedMeta.projectName || "Project",
-      oneLiner: parsedMeta.oneLiner || prompt.slice(0, 120),
-      appType: parsedMeta.appType || tags.appType[0],
-      tenancy: parsedMeta.tenancy,
-      isMultiTenant: parsedMeta.isMultiTenant ?? (parsedMeta.tenancy === "workspace"),
-      isAgent: mode === "agent",
-      techStack: {
-        framework: tags.frontend[0],
-        backend: tags.backend[0],
-        database: tags.database[0],
-        auth: tags.auth[0],
-        apiProto: "REST",
-        ...(parsedMeta.techStack || {}),
-      },
-      entities: Array.isArray(parsedMeta.entities) ? parsedMeta.entities : [],
-      roles: Array.isArray(parsedMeta.roles) && parsedMeta.roles.length ? parsedMeta.roles : ["admin", "member"],
-      coreFeatures: Array.isArray(parsedMeta.coreFeatures) ? parsedMeta.coreFeatures : [],
-      keyFlows: Array.isArray(parsedMeta.keyFlows) ? parsedMeta.keyFlows : [],
-      constraints: Array.isArray(parsedMeta.constraints) ? parsedMeta.constraints : [],
-      tags,
-    };
-
-    // Stage 2: Build Project IR + Deterministic Handoff Scaffold
-    meta.projectIR = buildProjectIR(meta, tags);
-
-    const scaffoldKeys = [
-      "agent_handoff",
-      "knowledge_handover",
-      "agent_index",
-      "prisma_schema",
-      "schema_md",
-      "openapi_yaml",
-      "bo_00",
-      "bo_01",
-      "bo_02",
-      "bo_03",
-      "agents_md",
-      "claude_md",
-      "cursor_mdc",
-      "cursorrules",
-      "windsurf_rules",
-      "clinerules",
-      "copilot_instructions",
-      "gemini_md",
-      "package_json",
-      "tsconfig_json",
-      "env_example",
-      "git_ignore",
-      "sync_script",
-      "mcp_server",
-      "server_routes_resource",
-      "api_client",
-      "src_resource_list",
-      "ci_workflow",
-      "vitest_smoke",
-    ];
-
-    const fileMap: Record<string, string> = {
-      ...(buildScaffoldBatch(scaffoldKeys, meta, tags, enrichedIdea) as Record<string, string>),
-    };
-    if (prdInput) {
-      fileMap.prd = prdInput;
-    }
-
-    // Stage 3: Generate core living docs via BYOK AI grounded in ProjectIR
-    const llmDocSpecs = [
-      ...(prdInput ? [] : [{ key: "prd", role: "docs", maxT: 2200 }]),
-      { key: "arch_stack", role: "docs", maxT: 1800 },
-      { key: "arch_dataflow", role: "docs", maxT: 2000 },
-      { key: "api_conventions", role: "api", maxT: 2200 },
-      { key: "design_tokens", role: "ui", maxT: 1800 },
-      { key: "domain_glossary", role: "docs", maxT: 1800 },
-      { key: "adr_001", role: "docs", maxT: 1800 },
-    ];
-
-    const docWarnings: string[] = [];
-    // Run Stage 3 living docs in parallel with bounded timeout + deterministic IR fallback
-    // so slow reasoning models never trigger gateway 504 timeouts or incomplete packs.
-    const settled = await Promise.allSettled(
-      llmDocSpecs.map(async (spec) => {
-        const content = await callServerLLM({
-          providerId: byok.providerId,
-          customBase: byok.baseUrl,
-          apiKey: byok.apiKey,
-          model: byok.model,
-          systemPrompt: EXPERT_PROMPTS[spec.role as keyof typeof EXPERT_PROMPTS] || FORGE_ENGINEER_BASE,
-          userPrompt: buildFilePrompt(spec.key, meta, enrichedIdea, tags, null, {
-            schema_md: fileMap.schema_md,
-            openapi_yaml: fileMap.openapi_yaml,
-          }),
-          maxTokens: Math.max(spec.maxT, 3200),
-          temperature: 0.2,
-          timeoutMs: 28000,
-        });
-        if (content && content.trim().length > 40) {
-          fileMap[spec.key] = content;
-        } else {
-          fileMap[spec.key] = buildFallbackLivingDoc(spec.key, meta, meta.projectIR, enrichedIdea);
-          docWarnings.push(`${spec.key}: menggunakan fallback IR (respons model kosong)`);
-        }
-        return spec.key;
-      }),
-    );
-
-    settled.forEach((res, idx) => {
-      if (res.status === "rejected") {
-        const failedKey = llmDocSpecs[idx]?.key || "doc";
-        const reason = res.reason instanceof Error ? res.reason.message : String(res.reason);
-        fileMap[failedKey] = buildFallbackLivingDoc(failedKey, meta, meta.projectIR, enrichedIdea);
-        docWarnings.push(`${failedKey}: fallback IR (${reason})`);
-      }
-    });
-
-    // Re-compile IDE rules now that full living docs exist
-    Object.assign(
-      fileMap,
-      buildScaffoldBatch(
-        ["agents_md", "claude_md", "cursor_mdc", "windsurf_rules", "clinerules"],
-        meta,
-        tags,
-        enrichedIdea,
-        fileMap,
-      ),
-    );
-
-    // Stage 4: Validate contracts, compute completeness, build IR-driven Live Mockup & derive tasks
-    const validation = validatePack(fileMap, meta);
-    const validationSummary = getValidationSummary(validation);
-    const irConsistency = checkIRConsistency(fileMap, meta, tags);
-    const completeness = buildCompletenessReport(fileMap, validationSummary, irConsistency);
-    const blueprint = buildBlueprintFromIR(meta.projectIR, meta);
-    const tasks = deriveTasksFromSynthesis(meta, meta.projectIR, fileMap, completeness);
-    const mockupHtml = buildLiveMockupHtmlFromIR(meta, meta.projectIR, fileMap.prd || prdInput);
-
-    // Sync active pack for authenticated user so MCP & ACP immediately reflect this pack
-    try {
-      const session = await auth.api.getSession({ headers: c.req.raw.headers });
-      if (session?.user?.id) {
-        saveActivePackForUser(session.user.id, {
-          projectName: meta.projectName,
-          idea: prompt,
-          meta: { ...meta, tags },
-          files: fileMap,
-        });
-      }
-    } catch {
-      // Optional sync for guest users
-    }
-
-    const valMap = validation as Record<string, any>;
-    const valSummary = validationSummary as any;
-
-    const files = [
-      ...Object.entries(fileMap).map(([key, content]) => {
-        const filePath = getScaffoldFilePath(key, meta, tags) || FMAP[key]?.fn || key;
-        const name = filePath.split("/").pop() || filePath;
-        const type = filePath.endsWith(".md") || filePath.endsWith(".mdc")
-          ? "markdown"
-          : filePath.endsWith(".json")
-          ? "json"
-          : "code";
-        return {
-          key,
-          path: filePath,
-          name,
-          type,
-          content,
-          validationStatus: valMap[key]?.status || "pass",
-        };
-      }),
-      {
-        key: "mockup_html",
-        path: "mockup/index.html",
-        name: "index.html",
-        type: "code",
-        content: mockupHtml,
-        validationStatus: "pass",
-      },
-    ];
-
-    const durationMs = Date.now() - startedAt;
-    const logs = [
-      `[BYOK Harness] Model ${byok.model} synthesized ${meta.projectName} (${meta.projectIR.entities.length} IR entities, tenancy=${meta.projectIR.tenancy}).`,
-      `[Scaffold + OpenAPI] Generated ${files.length} files including prisma/schema.prisma and .agent/api/openapi.yaml.`,
-      `[Live Mockup] Rendered interactive IR-grounded HTML5 prototype (${meta.projectIR.entities.length} data modules).`,
-      `[Validator] Quality score ${valSummary.score ?? valSummary.passRate ?? 0}% (${valSummary.passed}/${valSummary.total} pass) | Handoff completeness ${completeness.score}%.`,
-      ...(docWarnings.length ? [`[Partial Warning] ${docWarnings.join(" | ")}`] : []),
-    ];
-
-    return c.json({
-      ok: true,
-      projectName: meta.projectName,
-      detectedArchetype: meta.appType,
-      meta,
-      projectIR: meta.projectIR,
-      blueprint,
-      mockupHtml,
-      files,
-      fileMap,
-      validation,
-      validationSummary,
-      irConsistency,
-      completeness,
-      tasks,
-      logs,
-      durationMs,
-    });
+    const result = await executeFullBundleSynthesis(body, c.req.raw.headers);
+    return c.json(result);
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     return c.json({ ok: false, error: msg, durationMs: Date.now() - startedAt }, 400);
   }
+});
+
+/**
+ * POST /api/studio/synthesize-stream
+ * Verbose SSE streaming endpoint for Full Agent Bundle synthesis.
+ */
+studioHarnessRouter.post("/api/studio/synthesize-stream", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const byokRes = extractByokOrFail(body);
+  if (!byokRes.ok) {
+    return c.json({ ok: false, code: "BYOK_REQUIRED", error: byokRes.error }, 400);
+  }
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (prompt.length < 15) {
+    return c.json({ ok: false, error: "Deskripsi ide minimal 15 karakter untuk sintesis handoff." }, 400);
+  }
+
+  return streamVerbosePipeline(c, (emit) =>
+    executeFullBundleSynthesis(body, c.req.raw.headers, emit),
+  );
 });
 
 /**
@@ -989,6 +1283,7 @@ studioHarnessRouter.post("/api/studio/mockup", async (c) => {
         views: entities.map((e: any) => ({ name: e.modelName, route: `/${String(e.modelName || "").toLowerCase()}` })),
       },
       prd,
+      prompt,
     );
 
     return c.json({

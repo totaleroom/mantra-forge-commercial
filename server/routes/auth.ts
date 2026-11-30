@@ -4,10 +4,24 @@ import crypto from "crypto";
 import { devStore } from "../lib/dev-store.js";
 import { verifyTOTP } from "../lib/totp.js";
 import { timingSafeEqualString } from "../lib/crypto.js";
-import { signSessionToken, resolveBetterAuthSecret, SESSION_COOKIE_NAME, ADMIN_SESSION_MAX_AGE_SECONDS } from "../lib/session.js";
-import { CANONICAL_SUPERADMIN_EMAIL } from "../lib/superadmin.js";
+import {
+  signSessionToken,
+  resolveBetterAuthSecret,
+  isBetterAuthSecretConfigured,
+  SESSION_COOKIE_NAME,
+  ADMIN_SESSION_MAX_AGE_SECONDS,
+} from "../lib/session.js";
+import {
+  CANONICAL_SUPERADMIN_EMAIL,
+  isWhitelistedSuperadminEmail,
+  syncSuperadminUserRecord,
+} from "../lib/superadmin.js";
+import { loadDevFlags } from "./admin/configStore.js";
 import { setCookie } from "hono/cookie";
 import { adminBypassLimiter, hashKey } from "../lib/concurrency/rateLimiter.js";
+import { enqueueWrite } from "../lib/concurrency/writeQueue.js";
+import { logSystemEventSync } from "../lib/systemLogger.js";
+import { ensureSqliteSchemaReady } from "../lib/ensureSchema.js";
 
 export const authRouter = new Hono();
 
@@ -16,6 +30,87 @@ authRouter.get("/api/dev/last-reset-link", (c) => {
     return c.json({ error: "Not available in production" }, 403);
   }
   return c.json({ lastResetLink: devStore.lastResetLink });
+});
+
+// GET /api/auth/diagnostics — safe non-secret auth readiness status for Diagnostics panel
+authRouter.get("/api/auth/diagnostics", async (c) => {
+  let adminCount = 0;
+  let userCount = 0;
+  try {
+    [adminCount, userCount] = await Promise.all([
+      prisma.user.count({ where: { role: "admin" } }),
+      prisma.user.count(),
+    ]);
+  } catch {
+    // DB unavailable — reported separately by /api/health
+  }
+
+  const forwardedProto = c.req.header("x-forwarded-proto") || "";
+  const tlsActive = forwardedProto === "https" || (process.env.BETTER_AUTH_URL || "").startsWith("https://");
+  const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const githubOAuthEnabled = Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
+  const adminBypassConfigured = Boolean(process.env.ADMIN_BYPASS_KEY?.trim());
+  const canClaimFirstAdmin = adminCount === 0 && !adminBypassConfigured;
+
+  return c.json({
+    ok: true,
+    emailPasswordEnabled: true,
+    emailVerificationRequired: process.env.REQUIRE_EMAIL_VERIFICATION === "true",
+    githubOAuthEnabled,
+    smtpConfigured,
+    secretConfigured: isBetterAuthSecretConfigured(),
+    tlsActive,
+    hasAdminAccount: adminCount > 0,
+    totalUsers: userCount,
+    canClaimFirstAdmin,
+  });
+});
+
+// POST /api/auth/claim-admin — atomic one-time first-run admin claim for fresh VPS deployments.
+// Permanently locks once any admin exists or when ADMIN_BYPASS_KEY is configured via env.
+authRouter.post("/api/auth/claim-admin", async (c) => {
+  if (process.env.ADMIN_BYPASS_KEY?.trim()) {
+    return c.json({ error: "First-run admin claim is disabled when ADMIN_BYPASS_KEY is set." }, 403);
+  }
+
+  const session = await (auth as any).api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+  if (!session?.user?.id || !session.user.email) {
+    return c.json({ error: "Sign in first to claim the initial workspace admin role." }, 401);
+  }
+
+  try {
+    const promoted = await enqueueWrite(() =>
+      prisma.$transaction(async (tx) => {
+        const existingAdmins = await tx.user.count({ where: { role: "admin" } });
+        if (existingAdmins > 0) {
+          return { ok: false as const, reason: "An admin account already exists." };
+        }
+        const updated = await tx.user.update({
+          where: { id: session.user.id },
+          data: { role: "admin", subscriptionTier: "team", subscriptionStatus: "active" },
+          select: { id: true, email: true, name: true, role: true },
+        });
+        return { ok: true as const, user: updated };
+      }),
+    );
+
+    if (!promoted.ok) {
+      return c.json({ error: promoted.reason }, 409);
+    }
+
+    await syncSuperadminUserRecord(promoted.user.email).catch(() => {});
+    logSystemEventSync({
+      level: "info",
+      source: "auth",
+      message: `First-run admin claimed by ${promoted.user.email}`,
+      userId: promoted.user.id,
+      path: "/api/auth/claim-admin",
+    });
+
+    return c.json({ success: true, user: promoted.user });
+  } catch (err: any) {
+    return c.json({ error: err?.message || "Failed to claim admin role" }, 500);
+  }
 });
 
 // POST /api/admin/verify-totp — emergency superadmin recovery gateway.
@@ -53,6 +148,12 @@ authRouter.post("/api/admin/verify-totp", async (c) => {
     const bypassValid = timingSafeEqualString(codeTrim, bypassKey);
     const totpValid = totpSecret ? verifyTOTP(codeTrim, totpSecret.trim()) : false;
     if (!bypassValid && !totpValid) {
+      logSystemEventSync({
+        level: "warn",
+        source: "auth",
+        message: "Failed superadmin recovery attempt",
+        path: "/api/admin/verify-totp",
+      });
       return c.json({ error: "Invalid verification code" }, 401);
     }
 
@@ -75,30 +176,43 @@ authRouter.post("/api/admin/verify-totp", async (c) => {
     const expiresAt = new Date(Date.now() + ADMIN_SESSION_MAX_AGE_SECONDS * 1000);
     const signedToken = signSessionToken(token, cookieSecret);
 
-    await prisma.$transaction(async (tx) => {
-      await tx.session.create({
-        data: {
-          token,
-          userId: user.id,
-          expiresAt,
-          ipAddress: c.req.header("x-forwarded-for") || null,
-          userAgent: c.req.header("user-agent") || "Emergency Override Gateway",
-        },
-      });
-      if (user.role !== "admin") {
-        await tx.user.update({
-          where: { id: user.id },
-          data: { role: "admin" },
+    await enqueueWrite(() =>
+      prisma.$transaction(async (tx) => {
+        await tx.session.create({
+          data: {
+            token,
+            userId: user.id,
+            expiresAt,
+            ipAddress: c.req.header("x-forwarded-for") || null,
+            userAgent: c.req.header("user-agent") || "Emergency Override Gateway",
+          },
         });
-      }
-    });
+        if (user.role !== "admin") {
+          await tx.user.update({
+            where: { id: user.id },
+            data: { role: "admin" },
+          });
+        }
+      }),
+    );
+
+    const isHttps =
+      process.env.NODE_ENV === "production" || c.req.header("x-forwarded-proto") === "https";
 
     setCookie(c, SESSION_COOKIE_NAME, signedToken, {
       path: "/",
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "Lax",
       maxAge: ADMIN_SESSION_MAX_AGE_SECONDS,
+    });
+
+    logSystemEventSync({
+      level: "info",
+      source: "auth",
+      message: `Superadmin recovery session issued for ${user.email}`,
+      userId: user.id,
+      path: "/api/admin/verify-totp",
     });
 
     return c.json({
@@ -111,7 +225,145 @@ authRouter.post("/api/admin/verify-totp", async (c) => {
   }
 });
 
-// better-auth handler mount (registered after the explicit admin route above).
-authRouter.on(["POST", "GET"], "/api/auth/*", (c) => {
-  return auth.handler(c.req.raw);
+function rewriteSetCookieForHttpsIframe(cookieHeader: string): string {
+  let out = cookieHeader;
+  if (/;\s*SameSite=Lax/i.test(out)) {
+    out = out.replace(/;\s*SameSite=Lax/i, "; SameSite=None");
+  } else if (!/;\s*SameSite=/i.test(out)) {
+    out += "; SameSite=None";
+  }
+  if (!/;\s*Secure\b/i.test(out)) {
+    out += "; Secure";
+  }
+  if (!/;\s*Partitioned\b/i.test(out)) {
+    out += "; Partitioned";
+  }
+  return out;
+}
+
+// better-auth handler mount (registered after the explicit routes above).
+authRouter.on(["POST", "GET"], "/api/auth/*", async (c) => {
+  await ensureSqliteSchemaReady();
+
+  const reqPath = c.req.path;
+  const isSignUp = reqPath.endsWith("/sign-up/email");
+  const isSignIn = reqPath.endsWith("/sign-in/email");
+  const isGetSession = reqPath.endsWith("/get-session");
+
+  // Clone request body email before Better-Auth consumes stream (for post-auth superadmin/activation sync)
+  let attemptedEmail = "";
+  const forwardReq: Request = c.req.raw;
+  if ((isSignUp || isSignIn) && c.req.method === "POST") {
+    try {
+      const rawText = await c.req.raw.clone().text();
+      const parsed = JSON.parse(rawText);
+      if (typeof parsed?.email === "string") {
+        attemptedEmail = parsed.email.trim().toLowerCase();
+      }
+    } catch {
+      // ignore non-json body
+    }
+  }
+
+  const res = await auth.handler(forwardReq);
+
+  // Post-auth hooks: elevate whitelisted superadmins (e.g. yuradhyan@gmail.com) & apply activation policy
+  let finalResponse: Response = res;
+  if (res.ok && (isSignUp || isSignIn) && attemptedEmail) {
+    try {
+      let patchedFields: Record<string, any> | null = null;
+      if (isWhitelistedSuperadminEmail(attemptedEmail)) {
+        await syncSuperadminUserRecord(attemptedEmail);
+        patchedFields = {
+          role: "admin",
+          accountStatus: "active",
+          subscriptionTier: "team",
+          memberType: "team",
+          emailVerified: true,
+        };
+      } else if (isSignUp) {
+        const flags = loadDevFlags();
+        if (flags?.global?.requireAdminActivation === true) {
+          await enqueueWrite(() =>
+            prisma.user.updateMany({
+              where: { email: attemptedEmail, role: { not: "admin" } },
+              data: { accountStatus: "pending" },
+            }),
+          );
+          patchedFields = { accountStatus: "pending" };
+        }
+      }
+
+      if (patchedFields) {
+        const cloned = res.clone();
+        const payload: any = await cloned.json().catch(() => null);
+        if (payload && typeof payload === "object" && payload.user && typeof payload.user === "object") {
+          Object.assign(payload.user, patchedFields);
+          const headers = new Headers(res.headers);
+          headers.delete("content-length");
+          finalResponse = new Response(JSON.stringify(payload), {
+            status: res.status,
+            statusText: res.statusText,
+            headers,
+          });
+        }
+      }
+    } catch (syncErr) {
+      console.warn("[Auth] Post-auth status sync warning:", syncErr);
+    }
+  }
+
+  // On get-session, ensure whitelisted superadmins always see admin/active in session response
+  if (res.ok && isGetSession) {
+    try {
+      const cloned = res.clone();
+      const payload: any = await cloned.json().catch(() => null);
+      const email = String(payload?.user?.email || "").trim().toLowerCase();
+      if (email && isWhitelistedSuperadminEmail(email)) {
+        if (payload.user.role !== "admin" || payload.user.accountStatus !== "active") {
+          await syncSuperadminUserRecord(email);
+          payload.user.role = "admin";
+          payload.user.accountStatus = "active";
+          payload.user.subscriptionTier = "team";
+          payload.user.memberType = "team";
+          payload.user.emailVerified = true;
+          const headers = new Headers(res.headers);
+          headers.delete("content-length");
+          finalResponse = new Response(JSON.stringify(payload), {
+            status: res.status,
+            statusText: res.statusText,
+            headers,
+          });
+        }
+      }
+    } catch {
+      // keep original response
+    }
+  }
+
+  const origin = c.req.header("origin") || "";
+  const forwardedProto = (c.req.header("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
+  const isHttpsRequest =
+    forwardedProto === "https" ||
+    origin.startsWith("https://") ||
+    Boolean(process.env.K_SERVICE && (process.env.APP_URL || "").startsWith("https://"));
+
+  const getSetCookie = (finalResponse.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie;
+  const rawSetCookies = typeof getSetCookie === "function" ? getSetCookie.call(finalResponse.headers) : [];
+
+  if (!isHttpsRequest || rawSetCookies.length === 0) {
+    return finalResponse;
+  }
+
+  const nextHeaders = new Headers(finalResponse.headers);
+  nextHeaders.delete("set-cookie");
+  for (const cookie of rawSetCookies) {
+    nextHeaders.append("set-cookie", rewriteSetCookieForHttpsIframe(cookie));
+  }
+
+  return new Response(finalResponse.body, {
+    status: finalResponse.status,
+    statusText: finalResponse.statusText,
+    headers: nextHeaders,
+  });
 });

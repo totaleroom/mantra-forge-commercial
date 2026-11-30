@@ -18,6 +18,7 @@ model User {
   emailVerified      Boolean   @default(false)
   image              String?
   role               String    @default("member") // "admin" | "member"
+  accountStatus      String    @default("active") // "active" | "pending" | "suspended"
   subscriptionTier   String    @default("free") // "free" | "pro" | "team"
   subscriptionStatus String    @default("active") // "active" | "canceled" | "past_due"
   memberType         String    @default("free") // "free" | "team"
@@ -382,5 +383,32 @@ model WhatsAppInbound {
   @@index([jid, createdAt])
   @@map("whatsapp_inbound")
 }
+
+// ════════════════════════════════════════════════════════════
+// INSTABOX METAL TEMPORARY PREVIEW DEPLOYMENTS (24h TTL)
+// ════════════════════════════════════════════════════════════
+
+model PreviewDeployment {
+  id           String    @id @default(cuid())
+  workspaceId  String?
+  sessionKey   String?
+  projectName  String
+  slug         String
+  port         Int
+  previewUrl   String
+  transport    String    // "cli" | "api" | "manual"
+  sizeBytes    Int
+  status       String    @default("active") // "active" | "stopped" | "expired" | "failed"
+  errorMessage String?
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  stoppedAt    DateTime?
+
+  @@index([workspaceId, createdAt])
+  @@index([sessionKey, createdAt])
+  @@index([status, expiresAt])
+  @@map("preview_deployment")
+}
+
 
 

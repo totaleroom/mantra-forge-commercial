@@ -2,28 +2,69 @@ import React, { useMemo } from 'react';
 import { C } from '../../data/configConstants';
 import { slugify } from './DocToc';
 
-function escapeHtml(text) {
-  return String(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+const INLINE_TOKEN_RE = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
 
-function inlineFormat(text) {
-  let s = escapeHtml(text);
-  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
-    if (/^https?:\/\//i.test(href)) {
-      return `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+/** Safely parse inline markdown tokens into React elements (zero raw HTML injection). */
+function renderInline(text, onDocLink) {
+  const parts = String(text || '').split(INLINE_TOKEN_RE);
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return (
+        <code
+          key={idx}
+          style={{
+            fontFamily: C.mono,
+            fontSize: '0.9em',
+            background: C.surfLow,
+            padding: '1px 5px',
+            borderRadius: 4,
+            border: `1px solid ${C.outlineVar}`,
+          }}
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
     }
-    if (href.startsWith('#')) {
-      return `<a href="${href}">${label}</a>`;
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
     }
-    return `<a href="#" data-doc-slug="${href}">${label}</a>`;
+    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (linkMatch) {
+      const [, label, rawHref] = linkMatch;
+      const href = rawHref.trim();
+      if (/^https?:\/\//i.test(href)) {
+        return (
+          <a key={idx} href={href} target="_blank" rel="noopener noreferrer" style={{ color: C.orange, textDecoration: 'underline' }}>
+            {label}
+          </a>
+        );
+      }
+      if (href.startsWith('#')) {
+        return (
+          <a key={idx} href={href} style={{ color: C.orange, textDecoration: 'underline' }}>
+            {label}
+          </a>
+        );
+      }
+      return (
+        <a
+          key={idx}
+          href={`#${encodeURIComponent(href)}`}
+          onClick={(e) => {
+            if (onDocLink) {
+              e.preventDefault();
+              onDocLink(href);
+            }
+          }}
+          style={{ color: C.orange, textDecoration: 'underline', cursor: 'pointer' }}
+        >
+          {label}
+        </a>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
   });
-  return s;
 }
 
 function parseCardLine(line) {
@@ -31,7 +72,7 @@ function parseCardLine(line) {
   return { title: parts[0] || '', body: parts[1] || '' };
 }
 
-/** Lightweight markdown → React blocks (no extra dependencies). */
+/** Lightweight markdown -> React blocks (no raw HTML injection). */
 export function parseMarkdown(md = '') {
   const lines = String(md).split('\n');
   const blocks = [];
@@ -130,14 +171,14 @@ export function parseMarkdown(md = '') {
     const paraLines = [line];
     i += 1;
     while (
-      i < lines.length
-      && lines[i].trim() !== ''
-      && !lines[i].startsWith('#')
-      && !lines[i].startsWith('```')
-      && !/^[-*] /.test(lines[i])
-      && !lines[i].startsWith('|')
-      && !lines[i].startsWith('>')
-      && lines[i] !== ':::cardgrid'
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !lines[i].startsWith('#') &&
+      !lines[i].startsWith('```') &&
+      !/^[-*] /.test(lines[i]) &&
+      !lines[i].startsWith('|') &&
+      !lines[i].startsWith('>') &&
+      lines[i] !== ':::cardgrid'
     ) {
       paraLines.push(lines[i]);
       i += 1;
@@ -148,51 +189,67 @@ export function parseMarkdown(md = '') {
   return blocks;
 }
 
-function CalloutBlock({ text }) {
+function CalloutBlock({ text, onDocLink }) {
   const isProblem = /problem:/i.test(text);
   const isSolution = /solution:/i.test(text);
   const bg = isProblem ? '#fef1e6' : isSolution ? '#e8f5e9' : C.surfLow;
   const border = isProblem ? '#fedbc1' : isSolution ? '#c8e6c9' : C.outlineVar;
 
   return (
-    <div className="callout-block" style={{
-      background: bg, border: `1px solid ${border}`, borderRadius: 10,
-      padding: '16px 18px', margin: '16px 0', fontSize: 14, lineHeight: 1.65,
-    }}>
+    <div
+      className="callout-block"
+      style={{
+        background: bg,
+        border: `1px solid ${border}`,
+        borderRadius: 10,
+        padding: '16px 18px',
+        margin: '16px 0',
+        fontSize: 14,
+        lineHeight: 1.65,
+      }}
+    >
       {text.split('\n').map((ln, idx) => (
-        <p key={idx} style={{ margin: idx ? '8px 0 0' : 0 }} dangerouslySetInnerHTML={{ __html: inlineFormat(ln) }} />
+        <p key={idx} style={{ margin: idx ? '8px 0 0' : 0 }}>
+          {renderInline(ln, onDocLink)}
+        </p>
       ))}
     </div>
   );
 }
 
-function CardGrid({ cards }) {
+function CardGrid({ cards, onDocLink }) {
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-      gap: 12,
-      margin: '20px 0',
-    }}>
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+        gap: 12,
+        margin: '20px 0',
+      }}
+    >
       {cards.map((card, idx) => (
-        <div key={idx} style={{
-          background: C.white,
-          border: `1px solid ${C.outlineVar}`,
-          borderRadius: 12,
-          padding: '16px 18px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-        }}>
+        <div
+          key={idx}
+          style={{
+            background: C.white,
+            border: `1px solid ${C.outlineVar}`,
+            borderRadius: 12,
+            padding: '16px 18px',
+          }}
+        >
           <div style={{ fontFamily: C.head, fontSize: 14, fontWeight: 700, color: C.navy, marginBottom: 8 }}>
             {card.title}
           </div>
-          <div style={{ fontSize: 12, color: C.onSurfVar, lineHeight: 1.55 }} dangerouslySetInnerHTML={{ __html: inlineFormat(card.body) }} />
+          <div style={{ fontSize: 12, color: C.onSurfVar, lineHeight: 1.55 }}>
+            {renderInline(card.body, onDocLink)}
+          </div>
         </div>
       ))}
     </div>
   );
 }
 
-function TableBlock({ rows }) {
+function TableBlock({ rows, onDocLink }) {
   const cells = rows.map((r) => r.split('|').map((c) => c.trim()).filter(Boolean));
   const header = cells[0] || [];
   const body = cells.slice(2);
@@ -203,7 +260,16 @@ function TableBlock({ rows }) {
         <thead>
           <tr>
             {header.map((h, idx) => (
-              <th key={idx} style={{ textAlign: 'left', padding: '8px 12px', borderBottom: `2px solid ${C.outlineVar}`, color: C.navy, fontFamily: C.head }}>
+              <th
+                key={idx}
+                style={{
+                  textAlign: 'left',
+                  padding: '8px 12px',
+                  borderBottom: `2px solid ${C.outlineVar}`,
+                  color: C.navy,
+                  fontFamily: C.head,
+                }}
+              >
                 {h}
               </th>
             ))}
@@ -213,8 +279,15 @@ function TableBlock({ rows }) {
           {body.map((row, ri) => (
             <tr key={ri}>
               {row.map((cell, ci) => (
-                <td key={ci} style={{ padding: '8px 12px', borderBottom: `1px solid ${C.outlineVar}44`, color: C.onSurfVar }}>
-                  <span dangerouslySetInnerHTML={{ __html: inlineFormat(cell) }} />
+                <td
+                  key={ci}
+                  style={{
+                    padding: '8px 12px',
+                    borderBottom: `1px solid ${C.outlineVar}44`,
+                    color: C.onSurfVar,
+                  }}
+                >
+                  {renderInline(cell, onDocLink)}
                 </td>
               ))}
             </tr>
@@ -228,35 +301,62 @@ function TableBlock({ rows }) {
 export default function MarkdownContent({ content, className, hideH1 = false, onDocLink }) {
   const blocks = useMemo(() => parseMarkdown(content), [content]);
 
-  const handleClick = (e) => {
-    const link = e.target.closest('[data-doc-slug]');
-    if (!link || !onDocLink) return;
-    e.preventDefault();
-    onDocLink(link.getAttribute('data-doc-slug'));
-  };
-
   return (
     <article
       className={['product-prose', className].filter(Boolean).join(' ')}
-      onClick={handleClick}
       style={{ fontFamily: C.body, color: C.onSurf }}
     >
       {blocks.map((block, idx) => {
         switch (block.type) {
           case 'h1':
             if (hideH1) return null;
-            return <h1 key={idx} style={{ fontFamily: C.head, fontSize: 28, fontWeight: 700, color: C.navy, margin: '0 0 16px' }}>{block.text}</h1>;
+            return (
+              <h1 key={idx} style={{ fontFamily: C.head, fontSize: 28, fontWeight: 700, color: C.navy, margin: '0 0 16px' }}>
+                {block.text}
+              </h1>
+            );
           case 'h2':
-            return <h2 key={idx} id={slugify(block.text)} style={{ fontFamily: C.head, fontSize: 20, fontWeight: 700, color: C.navy, margin: '28px 0 12px', paddingTop: 8, borderTop: `1px solid ${C.outlineVar}33`, scrollMarginTop: 80 }}>{block.text}</h2>;
+            return (
+              <h2
+                key={idx}
+                id={slugify(block.text)}
+                style={{
+                  fontFamily: C.head,
+                  fontSize: 20,
+                  fontWeight: 700,
+                  color: C.navy,
+                  margin: '28px 0 12px',
+                  paddingTop: 8,
+                  borderTop: `1px solid ${C.outlineVar}33`,
+                  scrollMarginTop: 80,
+                }}
+              >
+                {block.text}
+              </h2>
+            );
           case 'h3':
-            return <h3 key={idx} id={slugify(block.text)} style={{ fontFamily: C.head, fontSize: 16, fontWeight: 600, color: C.navy, margin: '20px 0 8px', scrollMarginTop: 80 }}>{block.text}</h3>;
+            return (
+              <h3
+                key={idx}
+                id={slugify(block.text)}
+                style={{ fontFamily: C.head, fontSize: 16, fontWeight: 600, color: C.navy, margin: '20px 0 8px', scrollMarginTop: 80 }}
+              >
+                {block.text}
+              </h3>
+            );
           case 'p':
-            return <p key={idx} style={{ margin: '0 0 12px' }} dangerouslySetInnerHTML={{ __html: inlineFormat(block.text) }} />;
+            return (
+              <p key={idx} style={{ margin: '0 0 12px' }}>
+                {renderInline(block.text, onDocLink)}
+              </p>
+            );
           case 'ul':
             return (
               <ul key={idx} style={{ margin: '0 0 16px', paddingLeft: 22 }}>
                 {block.items.map((item, ii) => (
-                  <li key={ii} style={{ marginBottom: 6 }} dangerouslySetInnerHTML={{ __html: inlineFormat(item) }} />
+                  <li key={ii} style={{ marginBottom: 6 }}>
+                    {renderInline(item, onDocLink)}
+                  </li>
                 ))}
               </ul>
             );
@@ -264,22 +364,36 @@ export default function MarkdownContent({ content, className, hideH1 = false, on
             return (
               <ol key={idx} style={{ margin: '0 0 16px', paddingLeft: 22 }}>
                 {block.items.map((item, ii) => (
-                  <li key={ii} style={{ marginBottom: 6 }} dangerouslySetInnerHTML={{ __html: inlineFormat(item) }} />
+                  <li key={ii} style={{ marginBottom: 6 }}>
+                    {renderInline(item, onDocLink)}
+                  </li>
                 ))}
               </ol>
             );
           case 'code':
             return (
-              <pre key={idx} style={{ background: C.surfLow, border: `1px solid ${C.outlineVar}`, borderRadius: 8, padding: '14px 16px', overflow: 'auto', fontSize: 12, fontFamily: C.mono, margin: '12px 0 16px' }}>
+              <pre
+                key={idx}
+                style={{
+                  background: C.surfLow,
+                  border: `1px solid ${C.outlineVar}`,
+                  borderRadius: 8,
+                  padding: '14px 16px',
+                  overflow: 'auto',
+                  fontSize: 12,
+                  fontFamily: C.mono,
+                  margin: '12px 0 16px',
+                }}
+              >
                 <code>{block.content}</code>
               </pre>
             );
           case 'callout':
-            return <CalloutBlock key={idx} text={block.text} />;
+            return <CalloutBlock key={idx} text={block.text} onDocLink={onDocLink} />;
           case 'cardgrid':
-            return <CardGrid key={idx} cards={block.cards} />;
+            return <CardGrid key={idx} cards={block.cards} onDocLink={onDocLink} />;
           case 'table':
-            return <TableBlock key={idx} rows={block.rows} />;
+            return <TableBlock key={idx} rows={block.rows} onDocLink={onDocLink} />;
           default:
             return null;
         }

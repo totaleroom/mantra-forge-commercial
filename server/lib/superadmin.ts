@@ -8,7 +8,7 @@ const envList = (process.env.SUPERADMIN_EMAILS || "")
   .filter(Boolean);
 
 export const SUPERADMIN_EMAILS: readonly string[] = Object.freeze(
-  envList.length ? envList : DEFAULT_SUPERADMIN_EMAILS.map((e) => e.toLowerCase())
+  Array.from(new Set([...DEFAULT_SUPERADMIN_EMAILS.map((e) => e.toLowerCase()), ...envList]))
 );
 
 export const CANONICAL_SUPERADMIN_EMAIL = "admin@mantra.com";
@@ -29,20 +29,22 @@ export function isSuperAdminUser(
   return isWhitelistedSuperadminEmail(user.email);
 }
 
-/** Align DB role/tier with whitelist so admin UI matches runtime gates. */
+/** Align DB role/tier/status with whitelist so admin UI matches runtime gates. */
 export async function syncSuperadminUserRecord(email: string): Promise<void> {
   const normalized = email.toLowerCase();
   if (!SUPERADMIN_EMAILS.includes(normalized)) return;
 
   const existing = await prisma.user.findUnique({
     where: { email: normalized },
-    select: { id: true, role: true, subscriptionTier: true },
+    select: { id: true, role: true, subscriptionTier: true, accountStatus: true, emailVerified: true },
   });
   if (!existing) return;
 
   if (
     existing.role === SUPERADMIN_DB_ROLE &&
-    existing.subscriptionTier === SUPERADMIN_DB_TIER
+    existing.subscriptionTier === SUPERADMIN_DB_TIER &&
+    existing.accountStatus === "active" &&
+    existing.emailVerified === true
   ) {
     return;
   }
@@ -51,10 +53,11 @@ export async function syncSuperadminUserRecord(email: string): Promise<void> {
     where: { id: existing.id },
     data: {
       role: SUPERADMIN_DB_ROLE,
+      accountStatus: "active",
       emailVerified: true,
       subscriptionTier: SUPERADMIN_DB_TIER,
       memberType: SUPERADMIN_DB_TIER,
     },
   });
-  console.log(`[Bootstrap] Synced superadmin ${normalized} → admin/team`);
+  console.log(`[Bootstrap] Synced superadmin ${normalized} → admin/team/active`);
 }

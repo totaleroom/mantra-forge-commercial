@@ -31,8 +31,8 @@ const GAP_DEFINITIONS = [
     hint: 'List 2–3 core features you need in v1',
     priority: 1,
     test: (text) => {
-      const bullets = (text.match(/^[\s]*[•\-\*]\s+/gm) || []).length;
-      const numbered = (text.match(/^[\s]*\d+[\.\)]\s+/gm) || []).length;
+      const bullets = (text.match(/^[\s]*[•\-*]\s+/gm) || []).length;
+      const numbered = (text.match(/^[\s]*\d+[.)]\s+/gm) || []).length;
       const featureWords = (text.match(/\b(feature|module|dashboard|crud|workflow|notification|payment|billing|search|chat|upload)\b/gi) || []).length;
       return bullets >= 2 || numbered >= 2 || featureWords >= 3;
     },

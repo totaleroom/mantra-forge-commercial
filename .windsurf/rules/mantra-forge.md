@@ -1,51 +1,20 @@
 ---
-description: Windsurf Cascade rules for Mantra Forge — multi-tenant BYOK SaaS context engine.
+description: Windsurf Cascade rules for Mantra Forge v3 — general-purpose BYOK Architecture Studio & Agent Handoff Engine.
 ---
 
-# Mantra Forge — Windsurf Rules
+# Mantra Forge v3 — Windsurf Rules
 
-## Project Identity
-Mantra Forge is a multi-tenant BYOK SaaS that generates AI context packs. Users bring their own LLM keys. Context packs are structured documents that help AI agents work accurately without hallucinations.
+Canonical rules live in `AGENT.md`.
 
 ## Stack Quick Reference
-- Frontend: React + Vite (TypeScript)
-- Backend: Hono.js (TypeScript, port 3000)
-- DB: SQLite via Prisma (WAL mode + `busy_timeout=5000` at boot, `connection_limit=8`)
-- Auth: Better-Auth with HMAC-SHA256 signed cookies; LRU `SessionCache` (TTL ~30s) checked before Better-Auth/Prisma, invalidated on logout
-- Payments: Polar.sh
+- **Frontend**: React 19 + Vite 8 + Tailwind CSS v4 (`src/components/studio-v3/`, `src/components/admin/`)
+- **Backend**: Hono.js (TypeScript, port `3000`) + `server/lib/agenticReasoningEngine.ts`
+- **Database**: SQLite + Prisma ORM (WAL mode, `busy_timeout=5000`, `WriteQueue` serialization)
+- **Auth & Admin**: Better-Auth signed `HttpOnly` cookies, Admin Panel (`/admin`) for user activation, superadmins (`yuradhyan@gmail.com`, `admin@mantra.com`, `SUPERADMIN_EMAILS`).
 
-## Critical Rules
-
-**DATABASE**: Every query that touches workspace data MUST have `workspaceId` in the WHERE clause. No exceptions.
-
-**AUTH**: Session tokens in cookies must be signed as `<token>.<signature>` using HMAC-SHA256 with `BETTER_AUTH_SECRET`. The user `admin@mantra.com` is superadmin — never gate them behind tier checks.
-
-**CONCURRENCY**: Single-writer SQLite (WAL = one writer + many concurrent readers). Route all writes through `server/lib/concurrency/writeQueue.ts` (`enqueueWrite(() => prisma.$transaction(...))`) which serializes writes in-process and retries `SQLITE_BUSY`/`P2034`/`P2024` with backoff. Per-user/per-IP rate limiters and a per-user MCP generation semaphore live in `server/lib/concurrency/`. Never write in parallel.
-
-**FRONTEND**: No large static data arrays in JSX files. All constants go in `src/data/` directory.
-
-## Tier Permissions
-
-> Product: **Free + Team** — see `docs/agent/TIERS.md`
-
-| Tier | Pack output | Tag / stack | MCP console |
-|------|-------------|-------------|-------------|
-| free | 5 preview files | ❌ | ❌ |
-| team | full pack | ✅ | ✅ |
-| superadmin | unlimited | ✅ | ✅ |
-
-## MCP Server
-Available at `/api/mcp` — SSE transport. **Team** tier and superadmin.
-
-## Key File Locations
-```
-server/routes/admin.ts     → Admin access control (admin@mantra.com whitelisted)
-server/routes/mcp-sse.ts   → MCP endpoint
-server/routes/auth.ts      → Auth + bypass login
-prisma/schema.prisma       → Data model (source of truth)
-src/App.jsx                → Main React application
-docs/                      → All documentation
-```
-
-## Recovery
-If confused: Read `AGENT.md` section 1 and 4. Keep it minimal. Don't invent packages.
+## Non-Negotiable Rules
+1. Keep Mantra Forge 100% general-purpose — never lock defaults or outputs to any single example app.
+2. Route BYOK AI workflows through the model-agnostic Tool + Thinking + Loop engine with live verbose SSE feedback.
+3. Enforce `workspaceId` tenant isolation, `accountStatus === "active"` checks, and `isSuperAdminUser` on `/api/admin/*`.
+4. Never hardcode passwords, API keys, or secrets in code or rule files.
+5. Verify with `npm run lint && npm run typecheck && npm test && npm run build`.

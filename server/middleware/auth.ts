@@ -58,6 +58,20 @@ export const authMiddleware = async (c: any, next: any) => {
   if (!session) {
     return c.json({ error: "Unauthorized" }, 401);
   }
+  const status = String(session.user?.accountStatus || "active").toLowerCase();
+  if (!isSuperAdminUser(session.user) && status !== "active") {
+    return c.json(
+      {
+        error:
+          status === "pending"
+            ? "Akun Anda sedang menunggu aktivasi oleh Admin."
+            : "Akun Anda sedang ditangguhkan. Hubungi Admin untuk aktivasi kembali.",
+        code: "ACCOUNT_NOT_ACTIVE",
+        accountStatus: status,
+      },
+      403,
+    );
+  }
   c.set("user", session.user);
   c.set("session", session.session);
   return await next();

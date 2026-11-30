@@ -2,32 +2,30 @@ import React, { useState, useEffect, useRef } from 'react';
 import { C } from '../../data/configConstants';
 
 export default function CommandPalette({ isOpen, onClose, commands }) {
+  if (!isOpen) return null;
+  return <CommandPaletteInner onClose={onClose} commands={commands} />;
+}
+
+function CommandPaletteInner({ onClose, commands }) {
   const [search, setSearch] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setSearch('');
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [isOpen]);
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 50);
+    return () => window.clearTimeout(timer);
+  }, []);
 
-  const filteredCommands = commands.filter(cmd => 
-    cmd.name.toLowerCase().includes(search.toLowerCase()) || 
+  const filteredCommands = commands.filter(cmd =>
+    cmd.name.toLowerCase().includes(search.toLowerCase()) ||
     (cmd.description && cmd.description.toLowerCase().includes(search.toLowerCase()))
   );
 
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [search]);
+  const safeSelectedIndex = Math.min(selectedIndex, Math.max(0, filteredCommands.length - 1));
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (!isOpen) return;
-
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -39,8 +37,8 @@ export default function CommandPalette({ isOpen, onClose, commands }) {
         setSelectedIndex(prev => (prev - 1 + filteredCommands.length) % Math.max(1, filteredCommands.length));
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (filteredCommands[selectedIndex]) {
-          filteredCommands[selectedIndex].action();
+        if (filteredCommands[safeSelectedIndex]) {
+          filteredCommands[safeSelectedIndex].action();
           onClose();
         }
       }
@@ -48,19 +46,17 @@ export default function CommandPalette({ isOpen, onClose, commands }) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, filteredCommands, selectedIndex, onClose]);
+  }, [filteredCommands, safeSelectedIndex, onClose]);
 
   // Ensure selected item is scrolled into view
   useEffect(() => {
     if (listRef.current) {
-      const selectedEl = listRef.current.children[selectedIndex];
+      const selectedEl = listRef.current.children[safeSelectedIndex];
       if (selectedEl) {
         selectedEl.scrollIntoView({ block: 'nearest' });
       }
     }
-  }, [selectedIndex]);
-
-  if (!isOpen) return null;
+  }, [safeSelectedIndex]);
 
   return (
     <div 
@@ -126,7 +122,7 @@ export default function CommandPalette({ isOpen, onClose, commands }) {
             </div>
           ) : (
             filteredCommands.map((cmd, i) => {
-              const isSelected = i === selectedIndex;
+              const isSelected = i === safeSelectedIndex;
               return (
                 <div
                   key={cmd.id || cmd.name}

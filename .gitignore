@@ -59,3 +59,14 @@ config/user-preferences.json
 config/dev-flags.json
 config/prompts.json
 config/tier-features.json
+config/staged-config.json
+config/internal-changelog.json
+
+# Generated build / verification / Python artifacts
+__pycache__/
+*.pyc
+*.egg-info/
+scaffold-output/
+public/reports/
+public/screenshots/
+.playwright-cli/

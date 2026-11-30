@@ -38,7 +38,7 @@ export interface PatchOptions {
 export async function applyChatPatch(
   instruction: string,
   files: ProjectFile[],
-  options: PatchOptions = {}
+  _options: PatchOptions = {}
 ): Promise<PatchResult> {
   const trimmed = instruction.trim();
   if (!trimmed) {
