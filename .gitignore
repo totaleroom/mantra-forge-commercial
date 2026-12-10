@@ -12,9 +12,8 @@ dist
 dist-ssr
 dist-server
 .tanstack
-src/routeTree.gen.ts
 *.local
-data/
+/data/
 *.db-wal
 *.db-shm
 

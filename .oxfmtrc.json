@@ -13,6 +13,7 @@
     "src/routeTree.gen.ts",
     "node_modules/**",
     "bun.lock",
+    "server/active-pack.json",
     "public/**",
     "examples/**",
     "integrations/**",

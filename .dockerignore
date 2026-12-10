@@ -2,7 +2,7 @@ node_modules
 dist
 .tanstack
 dist-server
-data
+/data
 .git
 .github
 .aistudio
