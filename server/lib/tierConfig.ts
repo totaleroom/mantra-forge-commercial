@@ -83,16 +83,16 @@ export function mergeTierFeatures(parsed: any): {
   team: TierFeatures;
 } {
   return {
-    free: { ...defaultTierFeatures.free, ...(parsed?.free || {}) },
-    pro: { ...defaultTierFeatures.pro, ...(parsed?.pro || {}) },
-    team: { ...defaultTierFeatures.team, ...(parsed?.team || {}) },
+    free: { ...defaultTierFeatures.free, ...parsed?.free },
+    pro: { ...defaultTierFeatures.pro, ...parsed?.pro },
+    team: { ...defaultTierFeatures.team, ...parsed?.team },
   };
 }
 
-import fs from "fs";
-import path from "path";
+import fs from 'fs';
+import path from 'path';
 
-const TIER_FEATURES_FILE_PATH = path.resolve(process.cwd(), "config", "tier-features.json");
+const TIER_FEATURES_FILE_PATH = path.resolve(process.cwd(), 'config', 'tier-features.json');
 
 function ensureConfigDir(): void {
   const dir = path.dirname(TIER_FEATURES_FILE_PATH);
@@ -109,13 +109,17 @@ export function loadRuntimeTierFeatures(): {
   try {
     ensureConfigDir();
     if (!fs.existsSync(TIER_FEATURES_FILE_PATH)) {
-      fs.writeFileSync(TIER_FEATURES_FILE_PATH, JSON.stringify(defaultTierFeatures, null, 2), "utf-8");
+      fs.writeFileSync(
+        TIER_FEATURES_FILE_PATH,
+        JSON.stringify(defaultTierFeatures, null, 2),
+        'utf-8'
+      );
       return { ...defaultTierFeatures };
     }
-    const parsed = JSON.parse(fs.readFileSync(TIER_FEATURES_FILE_PATH, "utf-8"));
+    const parsed = JSON.parse(fs.readFileSync(TIER_FEATURES_FILE_PATH, 'utf-8'));
     return mergeTierFeatures(parsed);
   } catch (err) {
-    console.error("[TierFeatures] Load failed, returning defaults:", err);
+    console.error('[TierFeatures] Load failed, returning defaults:', err);
     return { ...defaultTierFeatures };
   }
 }
@@ -127,8 +131,8 @@ export function saveRuntimeTierFeatures(features: {
 }): void {
   try {
     ensureConfigDir();
-    fs.writeFileSync(TIER_FEATURES_FILE_PATH, JSON.stringify(features, null, 2), "utf-8");
+    fs.writeFileSync(TIER_FEATURES_FILE_PATH, JSON.stringify(features, null, 2), 'utf-8');
   } catch (err) {
-    console.error("[TierFeatures] Save failed:", err);
+    console.error('[TierFeatures] Save failed:', err);
   }
 }

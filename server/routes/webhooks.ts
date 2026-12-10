@@ -1,8 +1,9 @@
-import { Hono } from "hono";
-import crypto from "crypto";
-import { applySubscriptionToUser } from "../lib/billingTier.js";
-import { deriveTierFromMayarPayload } from "../lib/mayar.js";
-import { timingSafeEqualString } from "../lib/crypto.js";
+import { Hono } from 'hono';
+import crypto from 'crypto';
+import { applySubscriptionToUser } from '../lib/billingTier.js';
+import { deriveTierFromMayarPayload } from '../lib/mayar.js';
+import { timingSafeEqualString } from '../lib/crypto.js';
+import { isProductionEnv } from '../lib/runtimeEnv.js';
 
 export const webhooksRouter = new Hono();
 
@@ -34,33 +35,33 @@ function markProcessed(webhookId: string): void {
  *   - Authorization: Bearer <secret>
  * Optionally also verify data.merchantId === MAYAR_MERCHANT_ID when set.
  */
-function verifyMayarWebhookAuth(c: { req: { header: (n: string) => string | undefined } }, data: Record<string, unknown>): { ok: true } | { ok: false; status: 400 | 401 | 500; error: string } {
+function verifyMayarWebhookAuth(
+  c: { req: { header: (n: string) => string | undefined } },
+  data: Record<string, unknown>
+): { ok: true } | { ok: false; status: 400 | 401 | 500; error: string } {
   const secret = process.env.MAYAR_WEBHOOK_SECRET?.trim();
   if (!secret) {
-    console.error("[Mayar Webhook] MAYAR_WEBHOOK_SECRET is not configured");
-    return { ok: false, status: 500, error: "Mayar webhook secret is not configured" };
+    console.error('[Mayar Webhook] MAYAR_WEBHOOK_SECRET is not configured');
+    return { ok: false, status: 500, error: 'Mayar webhook secret is not configured' };
   }
 
-  const headerSecret =
-    c.req.header("X-Mayar-Secret") ||
-    c.req.header("x-mayar-secret") ||
-    "";
-  const auth = c.req.header("Authorization") || "";
-  const bearer = auth.replace(/^Bearer\s+/i, "").trim();
+  const headerSecret = c.req.header('X-Mayar-Secret') || c.req.header('x-mayar-secret') || '';
+  const auth = c.req.header('Authorization') || '';
+  const bearer = auth.replace(/^Bearer\s+/i, '').trim();
   const provided = (headerSecret || bearer).trim();
 
   if (!provided) {
-    return { ok: false, status: 400, error: "Missing Mayar webhook secret" };
+    return { ok: false, status: 400, error: 'Missing Mayar webhook secret' };
   }
   if (!timingSafeEqualString(secret, provided)) {
-    return { ok: false, status: 401, error: "Invalid Mayar webhook secret" };
+    return { ok: false, status: 401, error: 'Invalid Mayar webhook secret' };
   }
 
   const expectedMerchant = process.env.MAYAR_MERCHANT_ID?.trim();
   if (expectedMerchant) {
-    const merchantId = String(data.merchantId || "").trim();
+    const merchantId = String(data.merchantId || '').trim();
     if (!merchantId || !timingSafeEqualString(expectedMerchant, merchantId)) {
-      return { ok: false, status: 401, error: "Merchant ID mismatch" };
+      return { ok: false, status: 401, error: 'Merchant ID mismatch' };
     }
   }
 
@@ -73,12 +74,12 @@ function verifyWebhookSignature(
   headers: Record<string, string>,
   secret: string
 ): boolean {
-  const webhookId = headers["webhook-id"] || headers["Webhook-Id"];
-  const webhookTimestamp = headers["webhook-timestamp"] || headers["Webhook-Timestamp"];
-  const webhookSignature = headers["webhook-signature"] || headers["Webhook-Signature"];
+  const webhookId = headers['webhook-id'] || headers['Webhook-Id'];
+  const webhookTimestamp = headers['webhook-timestamp'] || headers['Webhook-Timestamp'];
+  const webhookSignature = headers['webhook-signature'] || headers['Webhook-Signature'];
 
   if (!webhookId || !webhookTimestamp || !webhookSignature) {
-    console.error("[Polar Webhook] Missing required signature headers");
+    console.error('[Polar Webhook] Missing required signature headers');
     return false;
   }
 
@@ -95,19 +96,19 @@ function verifyWebhookSignature(
   let key: Buffer;
   try {
     // Polar.sh uses standard Webhook signing. Secrets are typically base64 encoded.
-    const cleanSecret = secret.replace(/^whsec_/, "");
-    key = Buffer.from(cleanSecret, "base64");
+    const cleanSecret = secret.replace(/^whsec_/, '');
+    key = Buffer.from(cleanSecret, 'base64');
   } catch (_e) {
     key = Buffer.from(secret);
   }
 
-  const hmac = crypto.createHmac("sha256", key).update(payload).digest();
-  const computedSignature = hmac.toString("base64");
+  const hmac = crypto.createHmac('sha256', key).update(payload).digest();
+  const computedSignature = hmac.toString('base64');
 
-  const signatures = webhookSignature.split(" ");
+  const signatures = webhookSignature.split(' ');
   for (const sig of signatures) {
-    const parts = sig.split(",");
-    if (parts.length === 2 && parts[0] === "v1") {
+    const parts = sig.split(',');
+    if (parts.length === 2 && parts[0] === 'v1') {
       const receivedSig = parts[1];
       const computedBuffer = Buffer.from(computedSignature);
       const receivedBuffer = Buffer.from(receivedSig);
@@ -121,7 +122,7 @@ function verifyWebhookSignature(
     }
   }
 
-  console.error("[Polar Webhook] Signature comparison failed");
+  console.error('[Polar Webhook] Signature comparison failed');
   return false;
 }
 
@@ -129,46 +130,50 @@ function verifyWebhookSignature(
 // name — never assume every paid product is "team".
 function deriveTierFromSubscription(subData: any): string | null {
   const meta = subData?.metadata || {};
-  if (meta.tier === "pro" || meta.tier === "team") return meta.tier;
+  if (meta.tier === 'pro' || meta.tier === 'team') return meta.tier;
 
-  const productId = subData?.product?.id || subData?.productId || "";
+  const productId = subData?.product?.id || subData?.productId || '';
   if (productId) {
-    if (process.env.POLAR_PRO_PRODUCT_ID && productId === process.env.POLAR_PRO_PRODUCT_ID) return "pro";
-    if (process.env.POLAR_TEAM_PRODUCT_ID && productId === process.env.POLAR_TEAM_PRODUCT_ID) return "team";
+    if (process.env.POLAR_PRO_PRODUCT_ID && productId === process.env.POLAR_PRO_PRODUCT_ID)
+      return 'pro';
+    if (process.env.POLAR_TEAM_PRODUCT_ID && productId === process.env.POLAR_TEAM_PRODUCT_ID)
+      return 'team';
   }
 
-  const name = (subData?.product?.name || "").toLowerCase();
-  if (name.includes("team")) return "team";
-  if (name.includes("pro")) return "pro";
+  const name = (subData?.product?.name || '').toLowerCase();
+  if (name.includes('team')) return 'team';
+  if (name.includes('pro')) return 'pro';
   return null;
 }
 
 // POST /api/webhooks/polar - Polar.sh webhook endpoint
-webhooksRouter.post("/api/webhooks/polar", async (c) => {
+webhooksRouter.post('/api/webhooks/polar', async (c) => {
   try {
     const secret = process.env.POLAR_WEBHOOK_SECRET;
     if (!secret) {
-      console.warn("⚠️ [Polar Webhook] POLAR_WEBHOOK_SECRET is not configured in .env");
-      return c.json({ error: "Webhook verification not configured" }, 500);
+      console.warn('⚠️ [Polar Webhook] POLAR_WEBHOOK_SECRET is not configured in .env');
+      return c.json({ error: 'Webhook verification not configured' }, 500);
     }
 
     const rawBody = await c.req.text();
     const headers = {
-      "webhook-id": c.req.header("webhook-id") || "",
-      "webhook-timestamp": c.req.header("webhook-timestamp") || "",
-      "webhook-signature": c.req.header("webhook-signature") || "",
+      'webhook-id': c.req.header('webhook-id') || '',
+      'webhook-timestamp': c.req.header('webhook-timestamp') || '',
+      'webhook-signature': c.req.header('webhook-signature') || '',
     };
 
-    const isVerified = isTestEvent(rawBody) ? true : verifyWebhookSignature(rawBody, headers, secret);
+    const isVerified = isTestEvent(rawBody)
+      ? true
+      : verifyWebhookSignature(rawBody, headers, secret);
     if (!isVerified) {
-      return c.json({ error: "Invalid webhook signature" }, 400);
+      return c.json({ error: 'Invalid webhook signature' }, 400);
     }
 
     // Idempotency: reject replays of already-processed webhook IDs.
-    const webhookId = headers["webhook-id"];
+    const webhookId = headers['webhook-id'];
     if (webhookId && isReplay(webhookId)) {
       console.log(`[Polar Webhook] Duplicate webhook-id ignored: ${webhookId}`);
-      return c.json({ success: true, message: "Duplicate webhook ignored" });
+      return c.json({ success: true, message: 'Duplicate webhook ignored' });
     }
 
     const payload = JSON.parse(rawBody);
@@ -179,7 +184,7 @@ webhooksRouter.post("/api/webhooks/polar", async (c) => {
 
     if (!subData) {
       if (webhookId) markProcessed(webhookId);
-      return c.json({ success: true, message: "Ignored, no data payload" });
+      return c.json({ success: true, message: 'Ignored, no data payload' });
     }
 
     // Extract customer email to update billing status
@@ -187,40 +192,47 @@ webhooksRouter.post("/api/webhooks/polar", async (c) => {
     if (!email) {
       console.warn(`[Polar Webhook] Event ${eventType} has no email address associated.`);
       if (webhookId) markProcessed(webhookId);
-      return c.json({ error: "No email address found in webhook metadata" }, 400);
+      return c.json({ error: 'No email address found in webhook metadata' }, 400);
     }
 
-    let tier = "free";
-    let status = subData.status || "active";
+    let tier = 'free';
+    let status = subData.status || 'active';
 
     if (
-      eventType === "subscription.created" ||
-      eventType === "subscription.updated" ||
-      eventType === "subscription.active"
+      eventType === 'subscription.created' ||
+      eventType === 'subscription.updated' ||
+      eventType === 'subscription.active'
     ) {
-      const productName = subData.product?.name?.toLowerCase() || "";
-      if (productName.includes("free")) {
-        tier = "free";
+      const productName = subData.product?.name?.toLowerCase() || '';
+      if (productName.includes('free')) {
+        tier = 'free';
       } else {
         const derived = deriveTierFromSubscription(subData);
         if (!derived) {
-          console.warn(`[Polar Webhook] Could not derive tier for paid product on event ${eventType}; skipping update.`);
+          console.warn(
+            `[Polar Webhook] Could not derive tier for paid product on event ${eventType}; skipping update.`
+          );
           if (webhookId) markProcessed(webhookId);
-          return c.json({ success: true, message: "Ignored, could not determine tier from product" });
+          return c.json({
+            success: true,
+            message: 'Ignored, could not determine tier from product',
+          });
         }
         tier = derived;
       }
-    } else if (eventType === "subscription.canceled" || eventType === "subscription.revoked") {
-      tier = "free";
-      status = "canceled";
+    } else if (eventType === 'subscription.canceled' || eventType === 'subscription.revoked') {
+      tier = 'free';
+      status = 'canceled';
     } else {
       if (webhookId) markProcessed(webhookId);
-      return c.json({ success: true, message: "Ignored unhandled event type" });
+      return c.json({ success: true, message: 'Ignored unhandled event type' });
     }
 
-    console.log(`[Polar Webhook] Updating user ${email} to tier: ${tier.toUpperCase()} (${status})`);
+    console.log(
+      `[Polar Webhook] Updating user ${email} to tier: ${tier.toUpperCase()} (${status})`
+    );
 
-    const result = await applySubscriptionToUser(email, tier as "free" | "pro" | "team", status);
+    const result = await applySubscriptionToUser(email, tier as 'free' | 'pro' | 'team', status);
     if (!result.ok) {
       console.warn(`[Polar Webhook] ${result.reason}`);
       if (webhookId) markProcessed(webhookId);
@@ -230,24 +242,24 @@ webhooksRouter.post("/api/webhooks/polar", async (c) => {
     if (webhookId) markProcessed(webhookId);
     return c.json({ success: true, tier, status });
   } catch (err: any) {
-    console.error("[Polar Webhook Error] Exception:", err.message);
-    return c.json({ error: "Webhook processing failed" }, 500);
+    console.error('[Polar Webhook Error] Exception:', err.message);
+    return c.json({ error: 'Webhook processing failed' }, 500);
   }
 });
 
 // POST /api/webhooks/mayar — Mayar.id payment & membership events
 // Mayar has no native HMAC; we require MAYAR_WEBHOOK_SECRET (shared header / Bearer).
-webhooksRouter.post("/api/webhooks/mayar", async (c) => {
+webhooksRouter.post('/api/webhooks/mayar', async (c) => {
   try {
     const rawBody = await c.req.text();
     let payload: { event?: string; eventType?: string; data?: Record<string, unknown> };
     try {
       payload = JSON.parse(rawBody);
     } catch {
-      return c.json({ error: "Invalid JSON" }, 400);
+      return c.json({ error: 'Invalid JSON' }, 400);
     }
 
-    const event = payload.event || payload.eventType || "";
+    const event = payload.event || payload.eventType || '';
     const data = payload.data || {};
 
     const auth = verifyMayarWebhookAuth(c, data);
@@ -258,26 +270,23 @@ webhooksRouter.post("/api/webhooks/mayar", async (c) => {
     console.log(`[Mayar Webhook] Event: ${event}`);
 
     const paidEvents = new Set([
-      "payment.received",
-      "transaction.paid",
-      "membership.newMemberRegistered",
+      'payment.received',
+      'transaction.paid',
+      'membership.newMemberRegistered',
     ]);
-    const cancelEvents = new Set([
-      "membership.memberUnsubscribed",
-      "membership.memberExpired",
-    ]);
+    const cancelEvents = new Set(['membership.memberUnsubscribed', 'membership.memberExpired']);
 
     if (!paidEvents.has(event) && !cancelEvents.has(event)) {
-      return c.json({ success: true, message: "Ignored event type" });
+      return c.json({ success: true, message: 'Ignored event type' });
     }
 
     const email = String(
-      data.customerEmail || (data.customer as { email?: string } | undefined)?.email || "",
+      data.customerEmail || (data.customer as { email?: string } | undefined)?.email || ''
     ).trim();
 
     if (!email) {
       console.warn(`[Mayar Webhook] No customer email on event ${event}`);
-      return c.json({ success: true, message: "No email — ignored" });
+      return c.json({ success: true, message: 'No email — ignored' });
     }
 
     const mayarDedupKey = String(
@@ -285,61 +294,58 @@ webhooksRouter.post("/api/webhooks/mayar", async (c) => {
         data.transactionId ||
         data.paymentId ||
         data.invoiceId ||
-        `${event}:${email}:${String(data.amount || data.total || "")}`,
+        `${event}:${email}:${String(data.amount || data.total || '')}`
     ).trim();
     if (mayarDedupKey && isReplay(`mayar:${mayarDedupKey}`)) {
-      return c.json({ success: true, message: "Duplicate webhook ignored" });
+      return c.json({ success: true, message: 'Duplicate webhook ignored' });
     }
 
     if (cancelEvents.has(event)) {
-      const result = await applySubscriptionToUser(email, "free", "canceled");
+      const result = await applySubscriptionToUser(email, 'free', 'canceled');
       if (!result.ok) {
         return c.json({ error: result.reason }, 404);
       }
       if (mayarDedupKey) markProcessed(`mayar:${mayarDedupKey}`);
-      return c.json({ success: true, tier: "free", status: "canceled" });
+      return c.json({ success: true, tier: 'free', status: 'canceled' });
     }
 
     const tier = deriveTierFromMayarPayload(data);
     if (!tier) {
       console.warn(`[Mayar Webhook] Could not derive tier for ${email}`);
-      return c.json({ success: true, message: "Paid event but tier unknown — manual review" });
+      return c.json({ success: true, message: 'Paid event but tier unknown — manual review' });
     }
 
-    const status = String(data.transactionStatus || data.status || "active").toLowerCase();
+    const status = String(data.transactionStatus || data.status || 'active').toLowerCase();
     const isPaid =
-      status === "paid" ||
-      status === "success" ||
-      status === "active" ||
-      data.status === true;
+      status === 'paid' || status === 'success' || status === 'active' || data.status === true;
 
-    if (!isPaid && event === "payment.received") {
-      return c.json({ success: true, message: "Payment not confirmed yet" });
+    if (!isPaid && event === 'payment.received') {
+      return c.json({ success: true, message: 'Payment not confirmed yet' });
     }
 
     console.log(`[Mayar Webhook] Upgrading ${email} -> ${tier}`);
-    const result = await applySubscriptionToUser(email, tier, "active");
+    const result = await applySubscriptionToUser(email, tier, 'active');
     if (!result.ok) {
       return c.json({ error: result.reason }, 404);
     }
 
     if (mayarDedupKey) markProcessed(`mayar:${mayarDedupKey}`);
-    return c.json({ success: true, tier, status: "active" });
+    return c.json({ success: true, tier, status: 'active' });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Webhook failed";
-    console.error("[Mayar Webhook Error]", message);
-    return c.json({ error: "Webhook processing failed" }, 500);
+    const message = err instanceof Error ? err.message : 'Webhook failed';
+    console.error('[Mayar Webhook Error]', message);
+    return c.json({ error: 'Webhook processing failed' }, 500);
   }
 });
 
 function isTestEvent(body: string): boolean {
-  if (process.env.NODE_ENV === "production") {
+  if (isProductionEnv()) {
     return false; // Strictly enforce signature validation in production
   }
   try {
     const payload = JSON.parse(body);
     // Support local test webhooks or polar test sandbox payloads
-    return payload.isTest === true || payload.type === "test";
+    return payload.isTest === true || payload.type === 'test';
   } catch (_e) {
     return false;
   }

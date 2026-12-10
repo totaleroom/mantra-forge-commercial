@@ -1,14 +1,10 @@
-import { auth } from "../auth.js";
-import { isSuperAdminUser } from "../lib/superadmin.js";
-import { isMcpEligible } from "../lib/tierResolver.js";
-import { getCookie } from "hono/cookie";
-import { SESSION_COOKIE_NAME } from "../lib/session.js";
-import {
-  getSession,
-  setSession,
-  invalidate,
-} from "../lib/concurrency/sessionCache.js";
-import type { CachedSession } from "../lib/concurrency/sessionCache.js";
+import { auth } from '../auth.js';
+import { isSuperAdminUser } from '../lib/superadmin.js';
+import { isMcpEligible } from '../lib/tierResolver.js';
+import { getCookie } from 'hono/cookie';
+import { SESSION_COOKIE_NAME } from '../lib/session.js';
+import { getSession, setSession, invalidate } from '../lib/concurrency/sessionCache.js';
+import type { CachedSession } from '../lib/concurrency/sessionCache.js';
 
 async function loadSession(c: any) {
   return await auth.api.getSession({ headers: c.req.raw.headers });
@@ -37,13 +33,13 @@ async function resolveSession(c: any): Promise<ResolvedSession> {
       ? new Date(session.session.expiresAt).getTime()
       : Date.now() + 30_000;
     const cachedValue: CachedSession = {
-      userId: session.user?.id ?? "",
+      userId: session.user?.id ?? '',
       // Best-effort: workspaceId is not on the session row. Routes re-resolve
       // the caller's memberships per query so multi-tenant isolation is never
       // bypassed by this cache. An optional x-workspace-id header is honored
       // when the client selects a workspace explicitly.
-      workspaceId: c.req.header("x-workspace-id") || null,
-      role: session.user?.role || "member",
+      workspaceId: c.req.header('x-workspace-id') || null,
+      role: session.user?.role || 'member',
       expiresAt: expiresAtMs,
       user: session.user,
       session: session.session,
@@ -56,36 +52,36 @@ async function resolveSession(c: any): Promise<ResolvedSession> {
 export const authMiddleware = async (c: any, next: any) => {
   const session = await resolveSession(c);
   if (!session) {
-    return c.json({ error: "Unauthorized" }, 401);
+    return c.json({ error: 'Unauthorized' }, 401);
   }
-  const status = String(session.user?.accountStatus || "active").toLowerCase();
-  if (!isSuperAdminUser(session.user) && status !== "active") {
+  const status = String(session.user?.accountStatus || 'active').toLowerCase();
+  if (!isSuperAdminUser(session.user) && status !== 'active') {
     return c.json(
       {
         error:
-          status === "pending"
-            ? "Akun Anda sedang menunggu aktivasi oleh Admin."
-            : "Akun Anda sedang ditangguhkan. Hubungi Admin untuk aktivasi kembali.",
-        code: "ACCOUNT_NOT_ACTIVE",
+          status === 'pending'
+            ? 'Akun Anda sedang menunggu aktivasi oleh Admin.'
+            : 'Akun Anda sedang ditangguhkan. Hubungi Admin untuk aktivasi kembali.',
+        code: 'ACCOUNT_NOT_ACTIVE',
         accountStatus: status,
       },
-      403,
+      403
     );
   }
-  c.set("user", session.user);
-  c.set("session", session.session);
+  c.set('user', session.user);
+  c.set('session', session.session);
   return await next();
 };
 
 export const requireSuperAdmin = async (c: any, next: any) => {
   const session = await resolveSession(c);
   if (!session) {
-    return c.json({ error: "Unauthorized" }, 401);
+    return c.json({ error: 'Unauthorized' }, 401);
   }
-  c.set("user", session.user);
-  c.set("session", session.session);
+  c.set('user', session.user);
+  c.set('session', session.session);
   if (!isSuperAdminUser(session.user)) {
-    return c.json({ error: "Forbidden" }, 403);
+    return c.json({ error: 'Forbidden' }, 403);
   }
   return await next();
 };

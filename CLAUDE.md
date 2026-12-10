@@ -1,20 +1,18 @@
-# CLAUDE.md — Mantra Forge (v3)
+# CLAUDE.md — Mantra Forge v3.0
 
-Canonical rules live in [`AGENT.md`](AGENT.md).
+Canonical rules live in [`AGENT.md`](AGENT.md) and [`SPEC.md`](SPEC.md).
 
 ## Architecture Summary
 
-- **Frontend**: React 19 + Vite 8 + Tailwind CSS v4 (`src/MantraLanding.jsx`, `src/components/studio-v3/`, `src/components/admin/AdminPanelView.jsx`).
-- **Backend**: Hono.js TypeScript server on port `3000` (`server/index.ts`, `server/routes/`, `server/lib/agenticReasoningEngine.ts`).
-- **AI Orchestration**: Model-agnostic tool-calling, structured thinking, self-critique looping, and SSE verbose progress streaming for any BYOK provider/model.
-- **Database**: SQLite + Prisma ORM (`prisma/schema.prisma`) with WAL mode, self-healing schema bootstrap (`ensureSqliteSchemaReady`), and `WriteQueue` serialization.
-- **Security**: Strict `workspaceId` isolation, Better-Auth signed `HttpOnly` cookies, Admin Panel user activation (`active`/`pending`/`suspended`), SSRF URL guards, and `sandbox="allow-scripts allow-forms"` previews. Never hardcode passwords or API keys.
+- **Frontend / SSR**: TanStack Start + React 19.3 + Vite 8.4 + Base UI + Tailwind CSS 4.3 + Motion 12 + CodeMirror 6 (`src/router.tsx`, `src/server.ts`, `src/routes/`, `src/components/`, `src/hooks/useStudioState.ts`). Strictly pure TypeScript (`"allowJs": false`).
+- **Backend / RPC**: Bun 1.4 production entrypoint (`server.ts`) mounting Hono 5 + typed oRPC (`/rpc/*`) + OpenAPI 3.1 (`/api/openapi.json`) + MCP (`/mcp`) + `/p/:slug` hosted previews (`server/app.ts`, `server/orpc.ts`, `server/routes/`, `server/services/`).
+- **Database**: SQLite WAL via `bun:sqlite` + Drizzle ORM (`server/db/schema.ts`, `server/db/index.ts`, 20 tables) serialized via `WriteQueue`.
+- **Security**: Better Auth `HttpOnly` signed sessions, `accountStatus` enforcement, SSRF guards, non-root container runtime (`uid=1000`), and `sandbox="allow-scripts allow-forms"` previews.
 
 ## Verification Commands
 
 ```bash
-npm run lint
-npm run typecheck
-npm test
-npm run build
+bun run format
+bun run check
+bun run build
 ```

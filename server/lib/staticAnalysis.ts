@@ -1,10 +1,10 @@
-import fs from "fs";
-import path from "path";
+import fs from 'fs';
+import path from 'path';
 
 export interface ScanFinding {
   file: string;
   ruleId: string;
-  severity: "info" | "warning" | "error";
+  severity: 'info' | 'warning' | 'error';
   line: number;
   message: string;
   snippet?: string;
@@ -37,11 +37,11 @@ async function globFiles(dir: string, baseDir: string = dir): Promise<string[]> 
     // Skip directories to ignore
     if (file.isDirectory()) {
       if (
-        file.name === "node_modules" ||
-        file.name === "dist" ||
-        file.name === ".git" ||
-        file.name === ".github" ||
-        file.name === "public"
+        file.name === 'node_modules' ||
+        file.name === 'dist' ||
+        file.name === '.git' ||
+        file.name === '.github' ||
+        file.name === 'public'
       ) {
         continue;
       }
@@ -50,7 +50,7 @@ async function globFiles(dir: string, baseDir: string = dir): Promise<string[]> 
     } else {
       // Analyze file extensions we care about
       const ext = path.extname(file.name);
-      if ([".ts", ".tsx", ".js", ".jsx", ".md", ".json", ".yaml", ".yml", ".mdc"].includes(ext)) {
+      if (['.ts', '.tsx', '.js', '.jsx', '.md', '.json', '.yaml', '.yml', '.mdc'].includes(ext)) {
         results.push(relativePath);
       }
     }
@@ -67,47 +67,51 @@ export async function runStaticAnalysis(projectDir: string): Promise<AnalysisRep
     const fullPath = path.join(projectDir, relPath);
     totalFilesScanned++;
 
-    let content = "";
+    let content = '';
     try {
-      content = await fs.promises.readFile(fullPath, "utf-8");
+      content = await fs.promises.readFile(fullPath, 'utf-8');
     } catch {
       continue;
     }
 
-    const lines = content.split("\n");
+    const lines = content.split('\n');
 
     // Extensions & paths check
     const ext = path.extname(relPath);
-    const isAgentFile = relPath.startsWith(".agent");
+    const isAgentFile = relPath.startsWith('.agent');
 
     // Loop through lines for line-by-line rules
     lines.forEach((lineText, index) => {
       const lineNum = index + 1;
 
       // 1. eval() usage check
-      if (/\beval\s*\(/.test(lineText) && !lineText.includes("//") && !lineText.includes("/*")) {
+      if (/\beval\s*\(/.test(lineText) && !lineText.includes('//') && !lineText.includes('/*')) {
         findings.push({
           file: relPath,
-          ruleId: "security/eval-usage",
-          severity: "error",
+          ruleId: 'security/eval-usage',
+          severity: 'error',
           line: lineNum,
-          message: "Avoid using unsafe eval() function which leads to remote code execution vulnerabilities.",
+          message:
+            'Avoid using unsafe eval() function which leads to remote code execution vulnerabilities.',
           snippet: lineText.trim(),
         });
       }
 
       // 2. Hardcoded secret / API key pattern
       if (
-        /(?:api[_-]?key|secret|password|auth[_-]?token)\s*[:=]\s*['"`][a-zA-Z0-9_-]{16,}['"`]/i.test(lineText) &&
-        !lineText.includes("process.env") &&
-        !lineText.includes("ENV")
+        /(?:api[_-]?key|secret|password|auth[_-]?token)\s*[:=]\s*['"`][a-zA-Z0-9_-]{16,}['"`]/i.test(
+          lineText
+        ) &&
+        !lineText.includes('process.env') &&
+        !lineText.includes('ENV')
       ) {
         findings.push({
           file: relPath,
-          ruleId: "security/hardcoded-secret",
-          severity: "error",
+          ruleId: 'security/hardcoded-secret',
+          severity: 'error',
           line: lineNum,
-          message: "Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.",
+          message:
+            'Potential hardcoded secret or API key. Store keys in environment variables (.env) instead.',
           snippet: lineText.trim().substring(0, 80),
         });
       }
@@ -116,10 +120,10 @@ export async function runStaticAnalysis(projectDir: string): Promise<AnalysisRep
       if (/catch\s*\(\s*\w+\s*\)\s*\{\s*\}/.test(lineText)) {
         findings.push({
           file: relPath,
-          ruleId: "style/empty-catch",
-          severity: "warning",
+          ruleId: 'style/empty-catch',
+          severity: 'warning',
           line: lineNum,
-          message: "Empty catch block suppresses errors. Log or handle the exception properly.",
+          message: 'Empty catch block suppresses errors. Log or handle the exception properly.',
           snippet: lineText.trim(),
         });
       }
@@ -127,24 +131,24 @@ export async function runStaticAnalysis(projectDir: string): Promise<AnalysisRep
 
     // File-level static analysis checks
     if (isAgentFile) {
-      if (relPath.endsWith(".skill.md")) {
+      if (relPath.endsWith('.skill.md')) {
         // 4. Missing required Waza skill sections
         const requiredSections = [
-          "OUTCOME CONTRACT",
-          "USE WHEN",
-          "DONE WHEN",
-          "PRE-FLIGHT CHECKS",
-          "EXECUTION STEPS",
-          "FAILSAFE ROLLBACK PLAN",
-          "EXIT CONDITIONS",
+          'OUTCOME CONTRACT',
+          'USE WHEN',
+          'DONE WHEN',
+          'PRE-FLIGHT CHECKS',
+          'EXECUTION STEPS',
+          'FAILSAFE ROLLBACK PLAN',
+          'EXIT CONDITIONS',
         ];
-        
-        requiredSections.forEach(section => {
+
+        requiredSections.forEach((section) => {
           if (!content.includes(section)) {
             findings.push({
               file: relPath,
-              ruleId: "agent/missing-skill-section",
-              severity: "warning",
+              ruleId: 'agent/missing-skill-section',
+              severity: 'warning',
               line: 1,
               message: `Waza Skill file is missing standard section header: "${section}".`,
             });
@@ -152,11 +156,11 @@ export async function runStaticAnalysis(projectDir: string): Promise<AnalysisRep
         });
 
         // 5. Frontmatter check
-        if (!content.startsWith("---")) {
+        if (!content.startsWith('---')) {
           findings.push({
             file: relPath,
-            ruleId: "agent/missing-frontmatter",
-            severity: "error",
+            ruleId: 'agent/missing-frontmatter',
+            severity: 'error',
             line: 1,
             message: "Agent context/skill file must begin with '---' YAML Frontmatter block.",
           });
@@ -165,24 +169,25 @@ export async function runStaticAnalysis(projectDir: string): Promise<AnalysisRep
     }
 
     // 6. Security Check: Insecure input handlers (Express/Hono route handling without validation)
-    if (ext === ".ts" || ext === ".js" || ext === ".tsx" || ext === ".jsx") {
-      const hasReqJson = content.includes("req.json()") || content.includes("req.body");
-      const hasZod = content.includes("zod") || content.includes("z.object");
-      if (hasReqJson && !hasZod && (relPath.includes("routes") || relPath.includes("api"))) {
+    if (ext === '.ts' || ext === '.js' || ext === '.tsx' || ext === '.jsx') {
+      const hasReqJson = content.includes('req.json()') || content.includes('req.body');
+      const hasZod = content.includes('zod') || content.includes('z.object');
+      if (hasReqJson && !hasZod && (relPath.includes('routes') || relPath.includes('api'))) {
         findings.push({
           file: relPath,
-          ruleId: "security/unvalidated-body",
-          severity: "warning",
+          ruleId: 'security/unvalidated-body',
+          severity: 'warning',
           line: 1,
-          message: "Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution.",
+          message:
+            'Route handler retrieves request body/JSON without verifying payload schema (e.g. Zod). This can allow parameter injection or schema pollution.',
         });
       }
     }
   }
 
-  const errors = findings.filter(f => f.severity === "error").length;
-  const warnings = findings.filter(f => f.severity === "warning").length;
-  const infos = findings.filter(f => f.severity === "info").length;
+  const errors = findings.filter((f) => f.severity === 'error').length;
+  const warnings = findings.filter((f) => f.severity === 'warning').length;
+  const infos = findings.filter((f) => f.severity === 'info').length;
 
   return {
     summary: {

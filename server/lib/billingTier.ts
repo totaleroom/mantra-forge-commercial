@@ -1,46 +1,47 @@
-import { prisma } from "../auth.js";
+import { and, eq } from 'drizzle-orm';
+import { db, member, user, workspace } from '../db/index.js';
 
-export type SubscriptionTier = "free" | "pro" | "team";
+export type SubscriptionTier = 'free' | 'pro' | 'team';
 
-/** Apply subscription tier to user + owner workspace (SQLite-safe transaction). */
+/** Apply subscription tier to user + owner workspace (SQLite-safe synchronous transaction). */
 export async function applySubscriptionToUser(
   email: string,
   tier: SubscriptionTier,
-  status = "active",
+  status = 'active'
 ): Promise<{ ok: true; userId: string } | { ok: false; reason: string }> {
-  const user = await prisma.user.findUnique({
-    where: { email: email.trim() },
-  });
+  const foundUser = db.select().from(user).where(eq(user.email, email.trim())).get();
 
-  if (!user) {
+  if (!foundUser) {
     return { ok: false, reason: `User not found for email: ${email}` };
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id: user.id },
-      data: {
+  db.transaction((tx) => {
+    tx.update(user)
+      .set({
         subscriptionTier: tier,
         subscriptionStatus: status,
         memberType: tier,
-      },
-    });
+      })
+      .where(eq(user.id, foundUser.id))
+      .run();
 
-    const membership = await tx.member.findFirst({
-      where: { userId: user.id, role: "owner" },
-    });
+    const membership = tx
+      .select()
+      .from(member)
+      .where(and(eq(member.userId, foundUser.id), eq(member.role, 'owner')))
+      .get();
 
     if (membership) {
-      await tx.workspace.update({
-        where: { id: membership.workspaceId },
-        data: {
+      tx.update(workspace)
+        .set({
           subscriptionTier: tier,
           subscriptionStatus: status,
           memberType: tier,
-        },
-      });
+        })
+        .where(eq(workspace.id, membership.workspaceId))
+        .run();
     }
   });
 
-  return { ok: true, userId: user.id };
+  return { ok: true, userId: foundUser.id };
 }

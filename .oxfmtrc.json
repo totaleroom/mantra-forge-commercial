@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "es5",
+  "ignorePatterns": [
+    "dist/**",
+    ".tanstack/**",
+    "dist-server/**",
+    "src/routeTree.gen.ts",
+    "node_modules/**",
+    "bun.lock",
+    "public/**",
+    "examples/**",
+    "integrations/**",
+    "mantra-ai-dashboard/**",
+    "archive/**",
+    "*.md"
+  ]
+}

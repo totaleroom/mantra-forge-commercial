@@ -10,7 +10,13 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-server
+.tanstack
+src/routeTree.gen.ts
 *.local
+data/
+*.db-wal
+*.db-shm
 
 # Editor directories and files
 .vscode/*

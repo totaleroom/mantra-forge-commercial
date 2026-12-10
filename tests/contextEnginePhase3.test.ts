@@ -1,14 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-  SCHEMA_EXPERT_SYS,
-  SECURITY_EXPERT_SYS,
-  buildFilePrompt,
-} from '../src/lib/forgeEngine.js';
-import {
-  buildProjectIR,
-  emitPrismaSchema,
-  emitSchemaMarkdown,
-} from '../src/lib/projectIR.js';
+import { SCHEMA_EXPERT_SYS, SECURITY_EXPERT_SYS, buildFilePrompt } from '../src/lib/forgeEngine.js';
+import { buildProjectIR, emitPrismaSchema, emitSchemaMarkdown } from '../src/lib/projectIR.js';
 import { emitOpenApiSpec } from '../src/lib/openapiCodegen.js';
 import { checkIRConsistency } from '../src/lib/irConsistency.js';
 import { validateEntityContract } from '../src/lib/contractValidator.js';
@@ -21,7 +13,7 @@ describe('Phase 3 Core Context Engine & Validators', () => {
     projectName: 'TaskPulse',
     oneLiner: 'Team project and invoice tracker',
     isMultiTenant: true,
-    tenancy: 'workspace',
+    tenancy: 'workspace' as const,
     techStack: {
       framework: 'React + Vite',
       database: 'SQLite',
@@ -64,11 +56,17 @@ describe('Phase 3 Core Context Engine & Validators', () => {
   it('hardens forgeEngine prompts without leaked bypasses or [object Object]', () => {
     expect(SECURITY_EXPERT_SYS).not.toContain('admin@mantra.com');
     expect(SECURITY_EXPERT_SYS).toContain('RBAC');
-    expect(SCHEMA_EXPERT_SYS).toContain('Project IR tenancy model');
+    expect(SCHEMA_EXPERT_SYS).toContain('Drizzle ORM');
 
     const glossaryPrompt = buildFilePrompt('domain_glossary', sampleMeta, 'Track tasks', {}, null);
     const harnessPrompt = buildFilePrompt('harness_ts', sampleMeta, 'Track tasks', {}, null);
-    const schemaPrompt = buildFilePrompt('schema_md', { ...sampleMeta, tenancy: 'user', isMultiTenant: false }, 'Track tasks', {}, null);
+    const schemaPrompt = buildFilePrompt(
+      'schema_md',
+      { ...sampleMeta, tenancy: 'user', isMultiTenant: false },
+      'Track tasks',
+      {},
+      null
+    );
     const cicdPrompt = buildFilePrompt('infra_cicd', sampleMeta, 'Track tasks', {}, null);
     const adrPrompt = buildFilePrompt('adr_001', sampleMeta, 'Track tasks', {}, null);
     const pkgPrompt = buildFilePrompt('package_json', sampleMeta, 'Track tasks', {}, null);
@@ -95,7 +93,11 @@ describe('Phase 3 Core Context Engine & Validators', () => {
     expect(schemaMd).toContain('### Relations');
     expect(ir.endpoints.some((e) => e.basePath === '/api/categories')).toBe(true);
 
-    const irConsistency = checkIRConsistency({ prisma_schema: prisma }, { ...sampleMeta, projectIR: ir }, { database: ['SQLite'] });
+    const irConsistency = checkIRConsistency(
+      { prisma_schema: prisma },
+      { ...sampleMeta, projectIR: ir },
+      { database: ['SQLite'] }
+    );
     expect(irConsistency.valid).toBe(true);
   });
 
@@ -122,7 +124,7 @@ describe('Phase 3 Core Context Engine & Validators', () => {
         openapi_yaml: openapi,
         src_resource_list: 'fetch("/api/tasks"); export function TaskList() {}',
       },
-      sampleMeta,
+      sampleMeta
     );
     expect(passing.valid).toBe(true);
     expect(passing.mismatches).toEqual([]);
@@ -133,7 +135,7 @@ describe('Phase 3 Core Context Engine & Validators', () => {
         openapi_yaml: openapi,
         src_resource_list: 'fetch("/api/ghosts"); export function GhostList() {}',
       },
-      sampleMeta,
+      sampleMeta
     );
     expect(orphanUi.valid).toBe(false);
     expect(orphanUi.detail).toContain('ghost');
@@ -142,9 +144,10 @@ describe('Phase 3 Core Context Engine & Validators', () => {
       {
         prisma_schema: prisma,
         openapi_yaml: openapi,
-        src_resource_list: 'fetch("/api/ghosts"); export function GhostList() {} // padded length over two hundred characters so min length passes without triggering a second failure and only contract check fails.',
+        src_resource_list:
+          'fetch("/api/ghosts"); export function GhostList() {} // padded length over two hundred characters so min length passes without triggering a second failure and only contract check fails.',
       },
-      sampleMeta,
+      sampleMeta
     );
     expect(packValidation.openapi_yaml.status).toBe('fail');
   });
@@ -176,7 +179,10 @@ Berikut analisis arsitektur.
     expect(check.valid).toBe(true);
     expect(check.matchedTagCount).toBe(2);
 
-    const invalidCheck = validateAyuBlueprint({ blueprintText: 'short', entities: [], recommendedTags: {} }, TAG_GROUPS);
+    const invalidCheck = validateAyuBlueprint(
+      { blueprintText: 'short', entities: [], recommendedTags: {} },
+      TAG_GROUPS
+    );
     expect(invalidCheck.valid).toBe(false);
     expect(invalidCheck.errors.length).toBe(2);
   });

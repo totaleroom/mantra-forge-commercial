@@ -1,6 +1,8 @@
 node_modules
 dist
+.tanstack
 dist-server
+data
 .git
 .github
 .aistudio
@@ -8,10 +10,11 @@ dist-server
 .env
 .env.*
 !.env.example
-prisma/dev.db
-prisma/dev.db-*
+*.db
+*.db-*
 *.log
 tests
 examples
-docs
+integrations
+archive
 coverage

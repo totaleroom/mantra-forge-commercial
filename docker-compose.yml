@@ -4,25 +4,35 @@ services:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    mem_reservation: 128m
+    cpus: 1.0
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     expose:
       - "3000"
-    ports:
-      - "${HOST_PORT:-3000}:3000"
+    networks:
+      - dokploy-network
     environment:
       - NODE_ENV=production
       - PORT=3000
-      - DOKPLOY=${DOKPLOY:-false}
-      - DATABASE_URL=${DATABASE_URL:-file:/app/data/mantra.db?connection_limit=8&socket_timeout=10000}
-      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env or Dokploy environment}
-      - BETTER_AUTH_URL=${BETTER_AUTH_URL:-https://${APP_DOMAIN:-localhost}}
-      - PUBLIC_SITE_URL=${PUBLIC_SITE_URL:-https://${APP_DOMAIN:-localhost}}
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://${APP_DOMAIN:-localhost}}
-      - TRUSTED_ORIGINS=${TRUSTED_ORIGINS:-https://${APP_DOMAIN:-localhost}}
+      - DATABASE_URL=${DATABASE_URL:-file:/app/data/mantra.db}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
+      - BETTER_AUTH_URL=${BETTER_AUTH_URL:-https://mantraroom.my.id}
+      - PUBLIC_SITE_URL=${PUBLIC_SITE_URL:-https://mantraroom.my.id}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://mantraroom.my.id}
+      - TRUSTED_ORIGINS=${TRUSTED_ORIGINS:-https://mantraroom.my.id}
       - AUTO_BOOTSTRAP_ADMIN=${AUTO_BOOTSTRAP_ADMIN:-false}
       - SUPERADMIN_EMAILS=${SUPERADMIN_EMAILS:-}
       - ADMIN_BYPASS_KEY=${ADMIN_BYPASS_KEY:-}
       - ADMIN_TOTP_SECRET=${ADMIN_TOTP_SECRET:-}
-      # Optional Payment Gateways (Mayar.id / Polar.sh)
       - MAYAR_API_KEY=${MAYAR_API_KEY:-}
       - MAYAR_WEBHOOK_SECRET=${MAYAR_WEBHOOK_SECRET:-}
       - MAYAR_MERCHANT_ID=${MAYAR_MERCHANT_ID:-}
@@ -31,20 +41,35 @@ services:
       - POLAR_WEBHOOK_SECRET=${POLAR_WEBHOOK_SECRET:-}
       - POLAR_PRO_PRODUCT_ID=${POLAR_PRO_PRODUCT_ID:-}
       - POLAR_TEAM_PRODUCT_ID=${POLAR_TEAM_PRODUCT_ID:-}
-      # Optional SMTP Email (Password Reset & Verification)
       - SMTP_HOST=${SMTP_HOST:-}
       - SMTP_PORT=${SMTP_PORT:-587}
       - SMTP_USER=${SMTP_USER:-}
       - SMTP_PASS=${SMTP_PASS:-}
-      - EMAIL_FROM=${EMAIL_FROM:-Mantra Forge <noreply@example.com>}
-    volumes:
-      - mantra_db_data:/app/data
+      - EMAIL_FROM=${EMAIL_FROM:-Mantra Forge <noreply@mantraroom.my.id>}
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      test: ["CMD-SHELL", "bun -e \"fetch('http://127.0.0.1:3000/api/health').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1));\""]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 15s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.mantra-forge.rule=Host(`mantraroom.my.id`)"
+      - "traefik.http.routers.mantra-forge.entrypoints=websecure"
+      - "traefik.http.routers.mantra-forge.tls=true"
+      - "traefik.http.routers.mantra-forge.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.mantra-forge-http.rule=Host(`mantraroom.my.id`)"
+      - "traefik.http.routers.mantra-forge-http.entrypoints=web"
+      - "traefik.http.routers.mantra-forge-http.middlewares=mantra-https-redirect"
+      - "traefik.http.middlewares.mantra-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.services.mantra-forge.loadbalancer.server.port=3000"
+    volumes:
+      - mantra_db_data:/app/data
 
 volumes:
   mantra_db_data:
+
+networks:
+  dokploy-network:
+    external: true

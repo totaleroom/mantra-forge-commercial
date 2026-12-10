@@ -1,20 +1,27 @@
-import { prisma } from "../auth.js";
-import { CANONICAL_SUPERADMIN_EMAIL, SUPERADMIN_EMAILS, syncSuperadminUserRecord } from "./superadmin.js";
+import { eq } from 'drizzle-orm';
+import { db, user } from '../db/index.js';
+import { isProductionEnv } from './runtimeEnv.js';
+import {
+  CANONICAL_SUPERADMIN_EMAIL,
+  SUPERADMIN_EMAILS,
+  syncSuperadminUserRecord,
+} from './superadmin.js';
 
 /**
- * Ensures the canonical superadmin exists after fresh DB / prisma db push.
+ * Ensures the canonical superadmin exists after DB initialization.
  * Idempotent — safe on every server boot.
  */
 export async function ensureSuperadminBootstrapped(): Promise<void> {
-  if (process.env.AUTO_BOOTSTRAP_ADMIN !== "true") {
+  if (process.env.AUTO_BOOTSTRAP_ADMIN !== 'true') {
     await syncAllWhitelistedSuperadmins();
     return;
   }
 
-  const existing = await prisma.user.findUnique({
-    where: { email: CANONICAL_SUPERADMIN_EMAIL },
-    select: { id: true, role: true },
-  });
+  const existing = db
+    .select({ id: user.id, role: user.role })
+    .from(user)
+    .where(eq(user.email, CANONICAL_SUPERADMIN_EMAIL))
+    .get();
 
   if (existing) {
     await syncSuperadminUserRecord(CANONICAL_SUPERADMIN_EMAIL);
@@ -24,33 +31,33 @@ export async function ensureSuperadminBootstrapped(): Promise<void> {
 
   const bootstrapPassword = process.env.ADMIN_BYPASS_KEY?.trim();
   if (!bootstrapPassword) {
-    if (process.env.NODE_ENV === "production") {
+    if (isProductionEnv()) {
       console.error(
-        "[Bootstrap] ADMIN_BYPASS_KEY is required to create the superadmin in production",
+        '[Bootstrap] ADMIN_BYPASS_KEY is required to create the superadmin in production'
       );
       return;
     }
     console.warn(
-      "[Bootstrap] ADMIN_BYPASS_KEY unset — skipping superadmin auto sign-up (set in dev to bootstrap)",
+      '[Bootstrap] ADMIN_BYPASS_KEY unset — skipping superadmin auto sign-up (set in dev to bootstrap)'
     );
     return;
   }
 
   const port = Number(process.env.PORT) || 3000;
   const loopbackBase = `http://127.0.0.1:${port}`;
-  const originHeader = (process.env.BETTER_AUTH_URL || loopbackBase).replace(/\/$/, "");
+  const originHeader = (process.env.BETTER_AUTH_URL || loopbackBase).replace(/\/$/, '');
 
   try {
     const res = await fetch(`${loopbackBase}/api/auth/sign-up/email`, {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
         Origin: originHeader,
       },
       body: JSON.stringify({
         email: CANONICAL_SUPERADMIN_EMAIL,
         password: bootstrapPassword,
-        name: "Mantra Admin",
+        name: 'Mantra Admin',
       }),
     });
 

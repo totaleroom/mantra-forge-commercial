@@ -50,7 +50,7 @@ class LRUSessionCache implements SessionCache {
 
   constructor(
     private readonly maxEntries = 2000,
-    private readonly ttlMs = 30_000,
+    private readonly ttlMs = 30_000
   ) {}
 
   get(token: string): CachedSession | null {
@@ -105,9 +105,9 @@ class LRUSessionCache implements SessionCache {
 }
 
 function createSessionCache(): SessionCache {
-  const backend = (process.env.SESSION_CACHE_BACKEND || "memory").toLowerCase();
-  if (backend === "redis") {
-    console.warn("[sessionCache] Redis backend not yet implemented; using in-process LRU.");
+  const backend = (process.env.SESSION_CACHE_BACKEND || 'memory').toLowerCase();
+  if (backend === 'redis') {
+    console.warn('[sessionCache] Redis backend not yet implemented; using in-process LRU.');
   }
   return new LRUSessionCache();
 }
