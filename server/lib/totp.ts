@@ -1,19 +1,19 @@
-import crypto from "crypto";
-import { timingSafeEqualString } from "./crypto.js";
+import crypto from 'crypto';
+import { timingSafeEqualString } from './crypto.js';
 
 function base32Decode(base32: string): Buffer {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const cleaned = base32.toUpperCase().replace(/=+$/, "");
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const cleaned = base32.toUpperCase().replace(/=+$/, '');
   const length = cleaned.length;
   const buffer = Buffer.alloc(Math.floor((length * 5) / 8));
-  
+
   let bits = 0;
   let value = 0;
   let index = 0;
 
   for (let i = 0; i < length; i++) {
     const val = alphabet.indexOf(cleaned[i]);
-    if (val === -1) throw new Error("Invalid base32 character");
+    if (val === -1) throw new Error('Invalid base32 character');
     value = (value << 5) | val;
     bits += 5;
     if (bits >= 8) {
@@ -26,7 +26,7 @@ function base32Decode(base32: string): Buffer {
 
 export function generateTOTP(secret: string, counter: number): string {
   const decodedSecret = base32Decode(secret);
-  
+
   const buffer = Buffer.alloc(8);
   let tempCounter = counter;
   for (let i = 7; i >= 0; i--) {
@@ -34,7 +34,7 @@ export function generateTOTP(secret: string, counter: number): string {
     tempCounter = Math.floor(tempCounter / 256);
   }
 
-  const hmac = crypto.createHmac("sha1", decodedSecret);
+  const hmac = crypto.createHmac('sha1', decodedSecret);
   hmac.update(buffer);
   const hmacResult = hmac.digest();
 
@@ -45,7 +45,7 @@ export function generateTOTP(secret: string, counter: number): string {
     ((hmacResult[offset + 2] & 0xff) << 8) |
     (hmacResult[offset + 3] & 0xff);
 
-  return (code % 1000000).toString().padStart(6, "0");
+  return (code % 1000000).toString().padStart(6, '0');
 }
 
 export function verifyTOTP(token: string, secret: string, window = 1): boolean {

@@ -1,14 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { ArchitectureGraph } from '../src/components/studio/ArchitectureGraph.js';
+import { SandboxFrame } from '../src/components/studio/SandboxFrame.js';
+import { StageBrief } from '../src/components/studio/StageBrief.js';
+import { StudioHeader } from '../src/components/studio/StudioHeader.js';
 import {
   DEMO_SCENARIOS,
   generateDemoProject,
   scoreContextPack,
 } from '../src/lib/studioV3Engine.js';
-
-import StudioV3Shell from '../src/components/studio-v3/StudioV3Shell.jsx';
-import StudioV3Header from '../src/components/studio-v3/StudioV3Header.jsx';
-import ArchitectureGraphView from '../src/components/studio/ArchitectureGraphView.jsx';
-import SandboxFrame from '../src/components/studio/SandboxFrame.jsx';
 
 describe('Studio V3 Unified Architecture & Contracts', () => {
   it('ships complete deterministic demo scenarios with floorplan, PRD, and context files', () => {
@@ -26,7 +25,7 @@ describe('Studio V3 Unified Architecture & Contracts', () => {
 
       expect(project.contract.entities.length).toBeGreaterThan(0);
       expect(project.contract.endpoints.length).toBeGreaterThan(0);
-      expect(project.files.length).toBeGreaterThanOrEqual(5);
+      expect(project.files.length).toBeGreaterThanOrEqual(6);
 
       const score = scoreContextPack(project.files, project.stack, project.contract.entities);
       expect(score.score).toBeGreaterThanOrEqual(80);
@@ -34,18 +33,11 @@ describe('Studio V3 Unified Architecture & Contracts', () => {
   });
 });
 
-describe('Studio V3 Component Suite Exports', () => {
-  it('exports all required Studio V3 & reusable visualization components', () => {
-    expect(StudioV3Shell).toBeDefined();
-    expect(typeof StudioV3Shell).toBe('function');
-
-    expect(StudioV3Header).toBeDefined();
-    expect(typeof StudioV3Header).toBe('function');
-
-    expect(ArchitectureGraphView).toBeDefined();
-    expect(typeof ArchitectureGraphView).toBe('function');
-
-    expect(SandboxFrame).toBeDefined();
+describe('Studio V3 Pure TypeScript Component Suite Exports', () => {
+  it('exports core Studio UI components cleanly', () => {
+    expect(typeof StudioHeader).toBe('function');
+    expect(typeof StageBrief).toBe('function');
+    expect(typeof ArchitectureGraph).toBe('function');
     expect(typeof SandboxFrame).toBe('function');
   });
 });

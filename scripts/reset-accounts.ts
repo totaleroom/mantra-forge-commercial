@@ -1,6 +1,21 @@
 import dotenv from "dotenv";
-import { prisma } from "../server/auth.js";
-import { enqueueWrite } from "../server/lib/dbWriteQueue.js";
+import { count } from "drizzle-orm";
+import {
+  account,
+  contextPack,
+  db,
+  generatedFile,
+  member,
+  preset,
+  session,
+  sqlite,
+  user,
+  userIntentProfile,
+  verification,
+  whatsappContact,
+  workspace,
+} from "../server/db/index.js";
+import { enqueueWrite } from "../server/lib/concurrency/writeQueue.js";
 
 dotenv.config({ quiet: true });
 
@@ -11,42 +26,46 @@ async function main() {
   if (!confirmed) {
     console.log("Refusing to reset accounts without confirmation.");
     console.log("Run with --yes or RESET_ACCOUNTS_CONFIRM=YES to wipe all users and sessions:");
-    console.log("  npm run db:reset-accounts -- --yes");
+    console.log("  bun run db:reset-accounts -- --yes");
     process.exitCode = 1;
     return;
   }
 
   const deleted = await enqueueWrite(async () => {
-    return await prisma.$transaction(async (tx) => {
-      const sessions = await tx.session.deleteMany();
-      const accounts = await tx.account.deleteMany();
-      const verifications = await tx.verification.deleteMany();
-      const members = await tx.member.deleteMany();
-      const generatedFiles = await tx.generatedFile.deleteMany();
-      const contextPacks = await tx.contextPack.deleteMany();
-      const whatsappContacts = await tx.whatsAppContact.deleteMany();
-      const workspaces = await tx.workspace.deleteMany();
-      const presets = await tx.preset.deleteMany();
-      const intentProfiles = await tx.userIntentProfile.deleteMany();
-      const users = await tx.user.deleteMany();
-
-      return {
-        sessions: sessions.count,
-        accounts: accounts.count,
-        verifications: verifications.count,
-        members: members.count,
-        generatedFiles: generatedFiles.count,
-        contextPacks: contextPacks.count,
-        whatsappContacts: whatsappContacts.count,
-        workspaces: workspaces.count,
-        presets: presets.count,
-        intentProfiles: intentProfiles.count,
-        users: users.count,
+    return db.transaction((tx) => {
+      const countRow = (tbl: any) => Number(tx.select({ cnt: count() }).from(tbl).get()?.cnt ?? 0);
+      const summary = {
+        sessions: countRow(session),
+        accounts: countRow(account),
+        verifications: countRow(verification),
+        members: countRow(member),
+        generatedFiles: countRow(generatedFile),
+        contextPacks: countRow(contextPack),
+        whatsappContacts: countRow(whatsappContact),
+        workspaces: countRow(workspace),
+        presets: countRow(preset),
+        intentProfiles: countRow(userIntentProfile),
+        users: countRow(user),
       };
+
+      tx.delete(session).run();
+      tx.delete(account).run();
+      tx.delete(verification).run();
+      tx.delete(member).run();
+      tx.delete(generatedFile).run();
+      tx.delete(contextPack).run();
+      tx.delete(whatsappContact).run();
+      tx.delete(workspace).run();
+      tx.delete(preset).run();
+      tx.delete(userIntentProfile).run();
+      tx.delete(user).run();
+
+      return summary;
     });
   });
 
-  const remainingUsers = await prisma.user.count();
+  const [row] = await db.select({ value: count() }).from(user);
+  const remainingUsers = row?.value ?? 0;
   console.log("Account reset completed:", JSON.stringify({ deleted, remainingUsers }, null, 2));
 }
 
@@ -55,6 +74,6 @@ main()
     console.error("Account reset failed:", err);
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await prisma.$disconnect();
+  .finally(() => {
+    sqlite.close();
   });

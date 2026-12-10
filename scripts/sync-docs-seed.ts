@@ -1,14 +1,13 @@
-import { prisma } from '../server/auth.js';
-import { SEED_DOC_PAGES, SEED_CHANGELOG } from '../server/data/documentationSeed.js';
-
-const DOCS_TX_OPTS = { maxWait: 15_000, timeout: 60_000 } as const;
+import { asc, eq } from "drizzle-orm";
+import { changelogEntry, db, docPage, sqlite } from "../server/db/index.js";
+import { SEED_DOC_PAGES, SEED_CHANGELOG } from "../server/data/documentationSeed.js";
 
 async function syncDocsSeed() {
-  for (const page of SEED_DOC_PAGES) {
-    await prisma.$transaction(async (tx) => {
-      await tx.docPage.upsert({
-        where: { slug: page.slug },
-        create: {
+  db.transaction((tx) => {
+    const now = new Date();
+    for (const page of SEED_DOC_PAGES) {
+      tx.insert(docPage)
+        .values({
           slug: page.slug,
           title: page.title,
           category: page.category,
@@ -16,41 +15,50 @@ async function syncDocsSeed() {
           content: page.content,
           sortOrder: page.sortOrder,
           published: true,
-        },
-        update: {
-          title: page.title,
-          category: page.category,
-          audience: page.audience,
-          content: page.content,
-          sortOrder: page.sortOrder,
-          published: true,
-        },
-      });
-    }, DOCS_TX_OPTS);
-  }
+        })
+        .onConflictDoUpdate({
+          target: docPage.slug,
+          set: {
+            title: page.title,
+            category: page.category,
+            audience: page.audience,
+            content: page.content,
+            sortOrder: page.sortOrder,
+            published: true,
+            updatedAt: now,
+          },
+        })
+        .run();
+    }
 
-  for (const entry of SEED_CHANGELOG) {
-    await prisma.$transaction(async (tx) => {
-      const existing = await tx.changelogEntry.findFirst({ where: { version: entry.version } });
-      if (!existing) {
-        await tx.changelogEntry.create({
-          data: {
+    for (const entry of SEED_CHANGELOG) {
+      const existing = tx
+        .select({ id: changelogEntry.id })
+        .from(changelogEntry)
+        .where(eq(changelogEntry.version, entry.version))
+        .limit(1)
+        .all();
+
+      if (existing.length === 0) {
+        tx.insert(changelogEntry)
+          .values({
             version: entry.version,
             title: entry.title,
             body: entry.body,
             category: entry.category,
-            publishedAt: entry.publishedAt ? new Date(entry.publishedAt) : new Date(),
-          },
-        });
+            publishedAt: entry.publishedAt ? new Date(entry.publishedAt) : now,
+          })
+          .run();
       }
-    }, DOCS_TX_OPTS);
-  }
-
-  const wiki = await prisma.docPage.findMany({
-    where: { category: 'wiki' },
-    select: { slug: true, title: true },
-    orderBy: { sortOrder: 'asc' },
+    }
   });
+
+  const wiki = await db
+    .select({ slug: docPage.slug, title: docPage.title })
+    .from(docPage)
+    .where(eq(docPage.category, "wiki"))
+    .orderBy(asc(docPage.sortOrder));
+
   console.log(`[Docs] Synced ${SEED_DOC_PAGES.length} pages. Wiki articles: ${wiki.length}`);
   wiki.forEach((p) => console.log(`  - ${p.slug}`));
 }
@@ -58,6 +66,8 @@ async function syncDocsSeed() {
 syncDocsSeed()
   .catch((e) => {
     console.error(e);
-    process.exit(1);
+    process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => {
+    sqlite.close();
+  });

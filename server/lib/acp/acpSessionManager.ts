@@ -1,16 +1,12 @@
-import crypto from "node:crypto";
-import { callServerLLM } from "../serverLlm.js";
-import { getActivePackForUser } from "../activePackStore.js";
-import { validatePack, getValidationSummary } from "../../../src/lib/validator.js";
-import { FMAP } from "../../../src/data/configConstants.js";
-import type {
-  AcpByokConfig,
-  AcpSessionUpdate,
-  AcpUpdateKind,
-} from "./acpProtocol.js";
+import crypto from 'node:crypto';
+import { callServerLLM } from '../serverLlm.js';
+import { getActivePackForUser } from '../activePackStore.js';
+import { validatePack, getValidationSummary } from '../../../src/lib/validator.js';
+import { FMAP } from '../../../src/data/configConstants.js';
+import type { AcpByokConfig, AcpSessionUpdate, AcpUpdateKind } from './acpProtocol.js';
 
 export interface AcpTurnMessage {
-  role: "user" | "assistant";
+  role: 'user' | 'assistant';
   content: string;
   timestamp: string;
 }
@@ -20,7 +16,7 @@ export interface AcpSession {
   userId: string;
   workspaceId: string | null;
   cwd: string;
-  status: "idle" | "running" | "cancelled";
+  status: 'idle' | 'running' | 'cancelled';
   byok?: AcpByokConfig;
   history: AcpTurnMessage[];
   updates: AcpSessionUpdate[];
@@ -57,8 +53,8 @@ export function createAcpSession(opts: {
     id,
     userId: opts.userId,
     workspaceId: opts.workspaceId || null,
-    cwd: opts.cwd || "/workspace",
-    status: "idle",
+    cwd: opts.cwd || '/workspace',
+    status: 'idle',
     byok: opts.byok,
     history: [],
     updates: [],
@@ -109,7 +105,7 @@ export function listAcpSessionsForUser(userId: string): Array<{
 export function emitAcpUpdate(
   session: AcpSession,
   kind: AcpUpdateKind,
-  data: Record<string, unknown>,
+  data: Record<string, unknown>
 ): AcpSessionUpdate {
   const update: AcpSessionUpdate = {
     seq: ++session.seqCounter,
@@ -135,7 +131,7 @@ export function emitAcpUpdate(
 
 export function subscribeAcpSession(
   session: AcpSession,
-  listener: (update: AcpSessionUpdate) => void,
+  listener: (update: AcpSessionUpdate) => void
 ): () => void {
   session.listeners.add(listener);
   return () => {
@@ -148,8 +144,8 @@ export function cancelAcpSession(session: AcpSession): boolean {
     session.abortController.abort();
     session.abortController = null;
   }
-  session.status = "cancelled";
-  emitAcpUpdate(session, "done", { stopReason: "cancelled" });
+  session.status = 'cancelled';
+  emitAcpUpdate(session, 'done', { stopReason: 'cancelled' });
   return true;
 }
 
@@ -167,14 +163,14 @@ export function buildHandoffManifestForUser(userId: string) {
   const files = Object.entries(pack.files).map(([key, content]) => ({
     key,
     path: FMAP[key]?.fn || key,
-    bytes: typeof content === "string" ? content.length : 0,
+    bytes: typeof content === 'string' ? content.length : 0,
   }));
   const validation = validatePack(pack.files, pack.meta);
   const validationSummary = getValidationSummary(validation);
   return {
     loaded: true,
-    projectName: pack.projectName || pack.meta?.projectName || "Project",
-    branch: pack.activeBranch || "main",
+    projectName: pack.projectName || pack.meta?.projectName || 'Project',
+    branch: pack.activeBranch || 'main',
     tenancy: pack.meta?.projectIR?.tenancy || null,
     entities: pack.meta?.projectIR?.entities?.map((e: any) => e.modelName) || [],
     fileCount: files.length,
@@ -205,90 +201,106 @@ export function readPackFileForUser(userId: string, keyOrPath: string) {
 export async function executeAcpPrompt(
   session: AcpSession,
   promptText: string,
-  byokOverride?: AcpByokConfig,
-): Promise<{ stopReason: "end_turn" | "cancelled" | "error"; text: string; updatesCount: number }> {
-  const cleanPrompt = String(promptText || "").trim();
+  byokOverride?: AcpByokConfig
+): Promise<{ stopReason: 'end_turn' | 'cancelled' | 'error'; text: string; updatesCount: number }> {
+  const cleanPrompt = String(promptText || '').trim();
   if (!cleanPrompt) {
-    throw new Error("prompt is required");
+    throw new Error('prompt is required');
   }
 
   const startSeq = session.seqCounter;
   const effectiveByok = byokOverride?.apiKey ? byokOverride : session.byok;
-  session.history.push({ role: "user", content: cleanPrompt, timestamp: new Date().toISOString() });
-  session.status = "running";
+  session.history.push({ role: 'user', content: cleanPrompt, timestamp: new Date().toISOString() });
+  session.status = 'running';
   session.abortController = new AbortController();
 
   try {
-    emitAcpUpdate(session, "plan", {
+    emitAcpUpdate(session, 'plan', {
       steps: [
-        { id: "inspect_pack", label: "Inspect active handoff manifest", status: "in_progress" },
-        { id: "reason", label: "Execute ACP harness response", status: "pending" },
+        { id: 'inspect_pack', label: 'Inspect active handoff manifest', status: 'in_progress' },
+        { id: 'reason', label: 'Execute ACP harness response', status: 'pending' },
       ],
     });
 
     const manifest = buildHandoffManifestForUser(session.userId);
-    emitAcpUpdate(session, "tool_call", {
+    emitAcpUpdate(session, 'tool_call', {
       toolCallId: `tc_${session.seqCounter + 1}`,
-      title: "handoff/manifest",
-      status: "completed",
+      title: 'handoff/manifest',
+      status: 'completed',
       summary: manifest.loaded
         ? `${manifest.projectName} (${manifest.fileCount} files)`
-        : "No active pack loaded",
+        : 'No active pack loaded',
     });
 
     // Deterministic built-in slash commands inside ACP harness
-    if (cleanPrompt === "/manifest") {
+    if (cleanPrompt === '/manifest') {
       const text = JSON.stringify(manifest, null, 2);
-      emitAcpUpdate(session, "agent_message_chunk", { text });
-      session.history.push({ role: "assistant", content: text, timestamp: new Date().toISOString() });
-      session.status = "idle";
-      emitAcpUpdate(session, "done", { stopReason: "end_turn" });
-      return { stopReason: "end_turn", text, updatesCount: session.seqCounter - startSeq };
+      emitAcpUpdate(session, 'agent_message_chunk', { text });
+      session.history.push({
+        role: 'assistant',
+        content: text,
+        timestamp: new Date().toISOString(),
+      });
+      session.status = 'idle';
+      emitAcpUpdate(session, 'done', { stopReason: 'end_turn' });
+      return { stopReason: 'end_turn', text, updatesCount: session.seqCounter - startSeq };
     }
 
-    if (cleanPrompt === "/validate") {
+    if (cleanPrompt === '/validate') {
       const text = manifest.loaded
         ? JSON.stringify(manifest.validationSummary, null, 2)
-        : "No active pack loaded to validate.";
-      emitAcpUpdate(session, "agent_message_chunk", { text });
-      session.history.push({ role: "assistant", content: text, timestamp: new Date().toISOString() });
-      session.status = "idle";
-      emitAcpUpdate(session, "done", { stopReason: "end_turn" });
-      return { stopReason: "end_turn", text, updatesCount: session.seqCounter - startSeq };
+        : 'No active pack loaded to validate.';
+      emitAcpUpdate(session, 'agent_message_chunk', { text });
+      session.history.push({
+        role: 'assistant',
+        content: text,
+        timestamp: new Date().toISOString(),
+      });
+      session.status = 'idle';
+      emitAcpUpdate(session, 'done', { stopReason: 'end_turn' });
+      return { stopReason: 'end_turn', text, updatesCount: session.seqCounter - startSeq };
     }
 
-    if (cleanPrompt.startsWith("/read ")) {
+    if (cleanPrompt.startsWith('/read ')) {
       const target = cleanPrompt.slice(6).trim();
       const found = readPackFileForUser(session.userId, target);
-      const text = found ? `# ${found.path}\n\n${found.content}` : `File not found in active pack: ${target}`;
-      emitAcpUpdate(session, "agent_message_chunk", { text });
-      session.history.push({ role: "assistant", content: text, timestamp: new Date().toISOString() });
-      session.status = "idle";
-      emitAcpUpdate(session, "done", { stopReason: "end_turn" });
-      return { stopReason: "end_turn", text, updatesCount: session.seqCounter - startSeq };
+      const text = found
+        ? `# ${found.path}\n\n${found.content}`
+        : `File not found in active pack: ${target}`;
+      emitAcpUpdate(session, 'agent_message_chunk', { text });
+      session.history.push({
+        role: 'assistant',
+        content: text,
+        timestamp: new Date().toISOString(),
+      });
+      session.status = 'idle';
+      emitAcpUpdate(session, 'done', { stopReason: 'end_turn' });
+      return { stopReason: 'end_turn', text, updatesCount: session.seqCounter - startSeq };
     }
 
     if (!effectiveByok?.apiKey || !effectiveByok?.model) {
-      throw new Error("ACP session requires BYOK apiKey and model for LLM prompts (or use /manifest, /validate, /read <key>).");
+      throw new Error(
+        'ACP session requires BYOK apiKey and model for LLM prompts (or use /manifest, /validate, /read <key>).'
+      );
     }
 
     const pack = getActivePackForUser(session.userId);
     const contextSnippets = pack?.files
-      ? ["agent_index", "schema_md", "openapi_yaml", "agent_handoff"]
+      ? ['agent_index', 'schema_md', 'openapi_yaml', 'agent_handoff']
           .filter((k) => pack.files[k])
           .map((k) => `--- ${FMAP[k]?.fn || k} ---\n${String(pack.files[k]).slice(0, 1800)}`)
-          .join("\n\n")
-      : "No active context pack loaded yet.";
+          .join('\n\n')
+      : 'No active context pack loaded yet.';
 
-    emitAcpUpdate(session, "plan", {
+    emitAcpUpdate(session, 'plan', {
       steps: [
-        { id: "inspect_pack", label: "Inspect active handoff manifest", status: "done" },
-        { id: "reason", label: `Synthesize via ${effectiveByok.model}`, status: "in_progress" },
+        { id: 'inspect_pack', label: 'Inspect active handoff manifest', status: 'done' },
+        { id: 'reason', label: `Synthesize via ${effectiveByok.model}`, status: 'in_progress' },
       ],
     });
 
     const reply = await callServerLLM({
-      providerId: effectiveByok.providerId || "openai",
+      providerId: effectiveByok.providerId || 'openai',
       customBase: effectiveByok.baseUrl,
       apiKey: effectiveByok.apiKey,
       model: effectiveByok.model,
@@ -301,18 +313,24 @@ Active Pack Context:\n${contextSnippets}`,
       temperature: 0.2,
     });
 
-    emitAcpUpdate(session, "agent_message_chunk", { text: reply });
-    session.history.push({ role: "assistant", content: reply, timestamp: new Date().toISOString() });
-    session.status = "idle";
-    emitAcpUpdate(session, "done", { stopReason: "end_turn" });
+    emitAcpUpdate(session, 'agent_message_chunk', { text: reply });
+    session.history.push({
+      role: 'assistant',
+      content: reply,
+      timestamp: new Date().toISOString(),
+    });
+    session.status = 'idle';
+    emitAcpUpdate(session, 'done', { stopReason: 'end_turn' });
 
-    return { stopReason: "end_turn", text: reply, updatesCount: session.seqCounter - startSeq };
+    return { stopReason: 'end_turn', text: reply, updatesCount: session.seqCounter - startSeq };
   } catch (err: unknown) {
-    const aborted = Boolean(session.abortController?.signal.aborted) || (session.status as string) === "cancelled";
+    const aborted =
+      Boolean(session.abortController?.signal.aborted) ||
+      (session.status as string) === 'cancelled';
     const msg = err instanceof Error ? err.message : String(err);
-    session.status = aborted ? "cancelled" : "idle";
+    session.status = aborted ? 'cancelled' : 'idle';
     if (!aborted) {
-      emitAcpUpdate(session, "error", { message: msg });
+      emitAcpUpdate(session, 'error', { message: msg });
     }
     throw err;
   } finally {

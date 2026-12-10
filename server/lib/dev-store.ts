@@ -1,3 +1,3 @@
 export const devStore = {
-  lastResetLink: "",
+  lastResetLink: '',
 };

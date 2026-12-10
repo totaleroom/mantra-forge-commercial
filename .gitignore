@@ -10,7 +10,12 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-server
+.tanstack
 *.local
+/data/
+*.db-wal
+*.db-shm
 
 # Editor directories and files
 .vscode/*

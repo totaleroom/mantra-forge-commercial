@@ -19,7 +19,7 @@ export interface SemaphoreStats {
 export class ConcurrencyLimitError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "ConcurrencyLimitError";
+    this.name = 'ConcurrencyLimitError';
   }
 }
 
@@ -64,7 +64,7 @@ class InProcessSemaphore implements ConcurrencySemaphore {
       if (q.waiting.length >= this.maxQueuePerKey) {
         this.rejectedTotal++;
         throw new ConcurrencyLimitError(
-          "Too many concurrent generations queued for this user. Please retry shortly.",
+          'Too many concurrent generations queued for this user. Please retry shortly.'
         );
       }
       this.queuedNow++;
@@ -108,9 +108,9 @@ class InProcessSemaphore implements ConcurrencySemaphore {
 }
 
 function createSemaphore(): ConcurrencySemaphore {
-  const backend = (process.env.SEMAPHORE_BACKEND || "memory").toLowerCase();
-  if (backend === "redis") {
-    console.warn("[semaphore] Redis backend not yet implemented; using in-process.");
+  const backend = (process.env.SEMAPHORE_BACKEND || 'memory').toLowerCase();
+  if (backend === 'redis') {
+    console.warn('[semaphore] Redis backend not yet implemented; using in-process.');
   }
   return new InProcessSemaphore();
 }

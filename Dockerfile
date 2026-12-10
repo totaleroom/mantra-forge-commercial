@@ -1,60 +1,55 @@
 # ═══════════════════════════════════════════════════════════
-# Mantra Forge — Multi-stage Production Dockerfile
-# Ready for Debian 13 VPS + Dokploy / Docker Compose
+# Mantra Forge v3.0 — 3-Stage Production Dockerfile (Bun 1.4)
 # ═══════════════════════════════════════════════════════════
 
-# ── Stage 1: Build ─────────────────────────────────────────
-FROM node:22-bookworm-slim AS builder
-
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
+# ── Stage 1: Builder ─────────────────────────────────────────
+FROM oven/bun:1-slim AS builder
 
 WORKDIR /app
 
-COPY package.json ./
-COPY prisma ./prisma/
-
-RUN npm install --legacy-peer-deps --ignore-scripts
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 COPY . .
 
-RUN npx prisma generate
-RUN npm run build:client
-RUN npm run build:server
+RUN bun run build
+RUN bun -e "const fs = require('fs'); const path = require('path'); const clientCss = fs.readdirSync('dist/client/assets').filter((f) => f.endsWith('.css')); if (clientCss.length === 0) { console.error('Missing built CSS in dist/client/assets'); process.exit(1); } for (const f of clientCss) { if (fs.statSync(path.join('dist/client/assets', f)).size === 0) { console.error('Empty CSS asset:', f); process.exit(1); } } const serverAssetsDir = 'dist/server/assets'; if (fs.existsSync(serverAssetsDir)) { for (const f of fs.readdirSync(serverAssetsDir)) { if (!f.endsWith('.js')) continue; const content = fs.readFileSync(path.join(serverAssetsDir, f), 'utf8'); const matches = content.match(/\/assets\/[^\s\"'\`]+\.css/g) || []; for (const m of matches) { const target = path.join('dist/client', m); if (!fs.existsSync(target) || fs.statSync(target).size === 0) { console.error('Missing/empty referenced CSS asset:', m, 'from', f); process.exit(1); } } } } console.log('CSS parity verified:', clientCss);"
 
-# ── Stage 2: Production Runtime ────────────────────────────
-FROM node:22-bookworm-slim AS runner
+# ── Stage 2: Production Dependencies ───────────────────────────
+FROM oven/bun:1-slim AS prod-deps
 
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates curl \
-  && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
+
+# ── Stage 3: Production Runtime ────────────────────────────────
+FROM oven/bun:1-slim AS runner
 
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3000
-
-COPY package.json ./
-RUN npm install --omit=dev --legacy-peer-deps --ignore-scripts
-
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
-COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
-COPY --from=builder /app/node_modules/.bin/prisma ./node_modules/.bin/prisma
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/dist-server ./dist-server
-COPY --from=builder /app/config ./config
-COPY --from=builder /app/scripts/docker-entrypoint.sh ./scripts/docker-entrypoint.sh
-
-RUN mkdir -p /app/data && chmod +x /app/scripts/docker-entrypoint.sh
-
-ENV DATABASE_URL="file:/app/data/mantra.db?connection_limit=8&socket_timeout=10000"
+ENV DATABASE_URL="file:/app/data/mantra.db"
 ENV AUTO_BOOTSTRAP_ADMIN="false"
 
-# Adaptive healthcheck (returns 200 for healthy/degraded, 503 if DB unreachable)
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/server.ts ./server.ts
+COPY --from=builder /app/server ./server
+COPY --from=builder /app/src/lib ./src/lib
+COPY --from=builder /app/src/data ./src/data
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/config ./config
+
+RUN mkdir -p /app/data /app/public/reports && \
+  chown -R bun:bun /app/data /app/config /app/public
+
+USER bun
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:3000/api/health || exit 1
+  CMD bun -e "fetch('http://127.0.0.1:3000/api/health').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1));"
 
 EXPOSE 3000
 
-ENTRYPOINT ["/app/scripts/docker-entrypoint.sh"]
+CMD ["bun", "server.ts"]

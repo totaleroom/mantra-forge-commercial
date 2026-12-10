@@ -1,62 +1,41 @@
-# Mantra Forge — Master Engineering & Agent Rules (v3)
+# Mantra Forge v3.0 — Master Engineering & Agent Rules
 
-> Single source of truth for all AI coding agents working in this repository (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.clinerules`, `.cursor/rules/*`, and `.windsurf/rules/*` mirror this constitution).
+> Canonical engineering constitution mirrored by `AGENTS.md` and `CLAUDE.md`.
 
 ## 1. Product Identity (General-Purpose)
 
-**Mantra Forge** is a general-purpose, multi-tenant **BYOK Architecture Studio & AI Agent Handoff Engine**.
-It is NOT tied to any single vertical or example app — any product brief (SaaS, E-Commerce, Healthcare, Fintech, Logistics, EdTech, Mobile, Internal Ops, Project Management, Developer Tools, etc.) flows through a 5-stage pipeline:
+**Mantra Forge** is a general-purpose, multi-tenant **Cross-Builder AI Context Architect & Preview Sandbox** running on **Bun 1.4, Hono 5, oRPC, TanStack Start + React 19.3, Base UI + Tailwind 4.3, Motion 12, Better Auth 1.6, and Drizzle ORM (SQLite WAL)**.
 
-1. **Brief & BYOK AI** (`/studio` Stage 1) — General-purpose brief input + optional cross-domain example presets + verified BYOK provider/model connection.
-2. **Deep Grill Me** (Stage 2) — Model-agnostic agentic interrogation using domain analysis tools, structured thinking, and quality loops with live verbose progress streaming.
-3. **AI Pick Stack & Comprehensive PRD** (Stage 3) — Sequential tool-assisted thinking + self-critique looping pipeline that produces a cohesive, rationale-backed tech stack and an audited, production-ready `PRD.md`.
-4. **Full Agent Bundle (15+ Files)** (Stage 4) — `HANDOFF.md`, `AGENTS.md`, `CLAUDE.md`, `PRD.md`, `DESIGN.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `BUILD_ORDER.md`, `TESTING_PLAN.md`, `DEPLOYMENT.md`, `prisma/schema.prisma`, `.agent/api/openapi.yaml`, starter code, and contextual BYOK patching.
-5. **Interactive Preview & Hybrid InstaBox VPS Bridge** (Stage 5) — Sandboxed HTML5 preview derived from Project IR + hybrid temporary preview deployment (CLI / HTTPS API / tarball) with 24h TTL.
+It supports every software domain cleanly through a unified 5-stage Studio workflow:
+
+1. **Brief (`Stage 1`)** — Domain brief input, Instant Demo scenarios, or live BYOK configuration.
+2. **Socratic Grill-Me (`Stage 2`)** — Pass 1 & 2 architectural interrogation locking tenancy, auth, and edge-case rules.
+3. **2026 Golden Stack & PRD (`Stage 3`)** — Cohesive stack recommendation (`TanStack Start`, `Bun + Hono + oRPC`, `SQLite/PostgreSQL + Drizzle ORM`, `Better Auth`), trade-offs, and scored `PRD.md`.
+4. **Full Cross-Builder Bundle (`Stage 4`)** — `SPEC.md`, `DESIGN.md`, `HANDOFF.md`, `PRD.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `BUILD_ORDER.md`, `TESTING_PLAN.md`, `DEPLOYMENT.md`, `server/db/schema.ts`, `.agent/api/openapi.yaml`, IDE rules, lazy CodeMirror 6 editor, Architecture Graph, and fast surgical patches.
+5. **Sandboxed Preview & Agent Handoff (`Stage 5`)** — Interactive preview iframe (`sandbox="allow-scripts allow-forms"`), 24h self-hosted `/p/:slug` publishing, ZIP/`.tar.gz` downloads, one-time PAT GitHub push, Cloud Pack persistence, and MCP (`/mcp`) synchronization.
 
 ## 2. Core Routes
 
-- `/` — Landing page & interactive showcase
-- `/studio` — Unified Studio V3 5-stage workspace
-- `/admin` — Superadmin Dashboard (User Activation, Roles, Tiers, Telemetry, System Diagnostics)
-- `/docs` — Public documentation & changelog
-- `/signin`, `/signup`, `/forgot-password`, `/reset-password` — Authentication views
+- `/` — Interactive landing page (`id`/`en`) with Demo & BYOK launch paths
+- `/studio` — 5-Stage Studio V3 workspace
+- `/docs` — Public documentation & changelog portal
+- `/admin` — Superadmin Telemetry, Users & Activation RBAC, System DAG, Bug Traps, and Feature Flags
+- `/signin`, `/signup`, `/forgot-password`, `/reset-password` — Authentication screens
 
-## 3. Model-Agnostic Tooling, Thinking & Looping Rules
+## 3. Non-Negotiable Security & Architecture Invariants
 
-Every LLM invocation (whether frontier reasoning models or smaller/faster OpenAI-compatible, Anthropic, Gemini, Groq, DeepSeek, OpenRouter, or custom models) MUST be supported by the server-side orchestration engine (`server/lib/agenticReasoningEngine.ts`):
+1. **Multi-Tenant Isolation**: Filter workspace reads/writes by verified `workspaceId` or `userId`. Guests calling `/api/packs` or `orpc.packs.list` receive `{ packs: [] }`.
+2. **Signed HttpOnly Cookies & RBAC**: Better Auth issues HMAC-SHA256 `HttpOnly` cookies using `BETTER_AUTH_SECRET`. Non-superadmin users require `accountStatus === "active"` for protected mutations. Superadmin emails come from `process.env.SUPERADMIN_EMAILS`.
+3. **No Secret Persistence**: Never store BYOK keys or GitHub PATs in SQLite or server logs.
+4. **Serialized Drizzle Transactions**: Wrap SQLite write operations via `enqueueWrite(() => db.transaction(...))` with WAL mode and `busy_timeout=5000`.
+5. **Isolated Previews & SSRF Protection**: Never add `allow-same-origin` to preview sandboxes or `/p/:slug` CSP headers. Validate custom BYOK base URLs and outbound webhooks through `server/lib/urlGuard.ts`.
+6. **SSR Bundle Boundary**: Never import `server/app.ts` or `bun:sqlite` from frontend/SSR modules (`src/`).
 
-1. **Deterministic Tool Grounding**: Run server-side domain & architecture tools (`extractDomainProfile`, `evaluateStackMatrix`, `auditStackCohesion`, `auditPrdCompleteness`) before and after model generation.
-2. **Structured Thinking & Critique Loops**: Never trust a single raw model pass. Audit structured outputs against explicit completeness criteria; when score < threshold or required sections are missing, run a targeted refinement loop with exact critique feedback.
-3. **Resilient Parsing & Graceful Recovery**: Strip `<think>` blocks, repair broken JSON, and never discard validated earlier-pass work if a follow-up refinement call times out or hits rate limits.
-4. **Mandatory Live Verbose Feedback**: Long-running AI operations MUST stream verbose step-by-step progress (`init`, `tool`, `thinking`, `loop`, `validate`, `done`, `error`) via SSE with keep-alive heartbeats so users never stare at a static screen or suffer silent gateway timeouts.
+## 4. Verification Gate
 
-## 4. Non-Negotiable Security & Data Invariants
-
-1. **Multi-Tenant Isolation**: Always filter workspace-scoped reads and writes by verified `workspaceId` (or `userId` for personal scope). Never fall back to an admin workspace for guests.
-2. **Signed HttpOnly Sessions**: All session cookies use Better-Auth HMAC-SHA256 signatures with `BETTER_AUTH_SECRET` (`HttpOnly`, plus `SameSite=None; Secure; Partitioned` on HTTPS preview/iframe requests). Never store session tokens in `localStorage`.
-3. **Superadmin & User Activation RBAC**:
-   - Whitelisted superadmins (`yuradhyan@gmail.com`, `admin@mantra.com`, plus `process.env.SUPERADMIN_EMAILS`) are always active `admin`/`team` accounts and cannot be demoted, suspended, or deleted.
-   - Never hardcode admin passwords or API keys anywhere in source code, rules, or docs.
-   - All `/api/admin/*` routes enforce server-side `authMiddleware` + `isSuperAdminUser` checks.
-   - Suspended or pending (`accountStatus !== "active"`) non-superadmin accounts are blocked from protected mutations until activated by an Admin.
-4. **Serialized SQLite Writes**: Wrap multi-step SQLite writes in `enqueueWrite(() => prisma.$transaction(...))` with WAL mode and `busy_timeout=5000`.
-5. **Sandboxed Previews**: Any `iframe` rendering generated `srcDoc` HTML MUST use `sandbox="allow-scripts allow-forms"` without `allow-same-origin`.
-6. **SSRF & Outbound URL Guard**: Validate all user-supplied outbound URLs (BYOK base URLs, VPS probes) through `resolveOutboundBase` / `isSafeUrl`.
-7. **Timing-Safe Secrets**: Verify webhook/admin tokens with `crypto.timingSafeEqual`.
-
-## 5. Code Modularity & Cleanliness
-
-- Keep pure logic (domain tools, scoring, validation, IR builders) in dedicated modules under `server/lib/` and `src/lib/` with unit tests.
-- Keep static presets, copy, and lookup tables in `src/data/`, never bloated inside JSX views.
-- Only import dependencies explicitly listed in `package.json`.
-
-## 6. Verification Gate
-
-Before finishing any change, verify:
+Before committing or deploying any change, verify every gate passes cleanly:
 
 ```bash
-npm run lint
-npm run typecheck
-npm test
-npm run build
+bun run check   # tsc --noEmit, oxlint --type-aware, oxfmt --check, vitest run
+bun run build   # Vite client + TanStack Start SSR production build
 ```

@@ -1,5 +1,5 @@
-import fs from "fs";
-import path from "path";
+import fs from 'fs';
+import path from 'path';
 
 const sessionUserMap = new Map<string, string>();
 
@@ -17,7 +17,7 @@ export function getUserIdForSession(sessionId: string | undefined | null): strin
 }
 
 function packFilePath(userId: string): string {
-  const dir = path.join(process.cwd(), "config");
+  const dir = path.join(process.cwd(), 'config');
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
@@ -25,20 +25,22 @@ function packFilePath(userId: string): string {
 }
 
 export function saveActivePackForUser(userId: string, pack: any): void {
-  fs.writeFileSync(packFilePath(userId), JSON.stringify(pack, null, 2), "utf-8");
+  fs.writeFileSync(packFilePath(userId), JSON.stringify(pack, null, 2), 'utf-8');
 }
 
-export function getActivePackForUser(userId: string): any | null {
+export function getActivePackForUser(userId: string): Record<string, any> | null {
   const fp = packFilePath(userId);
   if (!fs.existsSync(fp)) return null;
   try {
-    return JSON.parse(fs.readFileSync(fp, "utf-8"));
+    return JSON.parse(fs.readFileSync(fp, 'utf-8'));
   } catch {
     return null;
   }
 }
 
-export function getActivePackForSession(sessionId: string | undefined | null): any | null {
+export function getActivePackForSession(
+  sessionId: string | undefined | null
+): Record<string, any> | null {
   const userId = getUserIdForSession(sessionId);
   if (!userId) return null;
   return getActivePackForUser(userId);

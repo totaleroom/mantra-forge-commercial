@@ -3,8 +3,8 @@
 export type SeedDocPage = {
   slug: string;
   title: string;
-  category: "operations" | "wiki" | "learning-center";
-  audience: "all" | "team" | "admin";
+  category: 'operations' | 'wiki' | 'learning-center';
+  audience: 'all' | 'team' | 'admin';
   sortOrder: number;
   content: string;
 };
@@ -12,17 +12,17 @@ export type SeedDocPage = {
 export type SeedChangelog = {
   version: string;
   title: string;
-  category: "release" | "feature" | "fix" | "docs";
+  category: 'release' | 'feature' | 'fix' | 'docs';
   body: string;
   publishedAt?: string;
 };
 
 export const SEED_DOC_PAGES: SeedDocPage[] = [
   {
-    slug: "team-tier-overview",
-    title: "Team Tier Overview",
-    category: "operations",
-    audience: "team",
+    slug: 'team-tier-overview',
+    title: 'Team Tier Overview',
+    category: 'operations',
+    audience: 'team',
     sortOrder: 0,
     content: `# Team Tier — Platform Operations Guide
 
@@ -75,10 +75,10 @@ Describe idea → AI Pick stack → (Team) Ayu Architect → Re-check → Genera
 `,
   },
   {
-    slug: "mcp-console-operations",
-    title: "MCP Console Operations",
-    category: "operations",
-    audience: "team",
+    slug: 'mcp-console-operations',
+    title: 'MCP Console Operations',
+    category: 'operations',
+    audience: 'team',
     sortOrder: 1,
     content: `# MCP Console — Operations Runbook
 
@@ -112,10 +112,10 @@ When **auto MCP sync** is enabled (Developer flags), each generation POSTs the a
 `,
   },
   {
-    slug: "pack-generation-pipeline",
-    title: "Pack Generation Pipeline",
-    category: "operations",
-    audience: "team",
+    slug: 'pack-generation-pipeline',
+    title: 'Pack Generation Pipeline',
+    category: 'operations',
+    audience: 'team',
     sortOrder: 2,
     content: `# Context Pack Generation Pipeline
 
@@ -155,10 +155,10 @@ For the full technical pipeline, see Wiki → [Generation Engine](wiki-generatio
 `,
   },
   {
-    slug: "superadmin-cockpit",
-    title: "Superadmin Cockpit",
-    category: "operations",
-    audience: "admin",
+    slug: 'superadmin-cockpit',
+    title: 'Superadmin Cockpit',
+    category: 'operations',
+    audience: 'admin',
     sortOrder: 3,
     content: `# Superadmin Cockpit
 
@@ -189,10 +189,10 @@ SQLite uses \`connection_limit=1\` — all writes must use \`prisma.$transaction
 `,
   },
   {
-    slug: "ops-hermes-agent-runbook",
-    title: "Hermes Agent on VPS",
-    category: "operations",
-    audience: "admin",
+    slug: 'ops-hermes-agent-runbook',
+    title: 'Hermes Agent on VPS',
+    category: 'operations',
+    audience: 'admin',
     sortOrder: 4,
     content: `# Hermes Agent — VPS Operations Runbook
 
@@ -259,10 +259,10 @@ Security / red-team: \`docs/ops/HERMES_SECURITY_ARSENAL.md\` · Wiki → [Hermes
 `,
   },
   {
-    slug: "wiki-introduction",
-    title: "Introduction",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-introduction',
+    title: 'Introduction',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: -1,
     content: `# Mantra Forge: Turn Ideas into Agent-Ready Context
 
@@ -308,10 +308,10 @@ Your LLM keys never touch our servers. Mantra Forge orchestrates generation clie
 `,
   },
   {
-    slug: "wiki-quick-start",
-    title: "Quick Start",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-quick-start',
+    title: 'Quick Start',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 0,
     content: `# Quick Start Guide
 
@@ -364,10 +364,10 @@ Validation runs automatically: syntax checks, entity coverage, P2.1 contract ali
 `,
   },
   {
-    slug: "wiki-problems-we-solve",
-    title: "Problems We Solve",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-problems-we-solve',
+    title: 'Problems We Solve',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 1,
     content: `# Problems We Solve
 
@@ -397,10 +397,10 @@ Validation runs automatically: syntax checks, entity coverage, P2.1 contract ali
 `,
   },
   {
-    slug: "wiki-core-features",
-    title: "Core Features",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-core-features',
+    title: 'Core Features',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 2,
     content: `# Core Features
 
@@ -439,10 +439,10 @@ See also: [Generation Engine](wiki-generation-engine) · [Parameters & Scaffoldi
 `,
   },
   {
-    slug: "wiki-generation-engine",
-    title: "Generation Engine",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-generation-engine',
+    title: 'Generation Engine',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 3,
     content: `# How the Generation Engine Works
 
@@ -540,10 +540,10 @@ After Phase 1 blueprint JSON, \`projectIR.js\` builds a deterministic intermedia
 `,
   },
   {
-    slug: "wiki-parameters-scaffolding",
-    title: "Parameters & Scaffolding",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-parameters-scaffolding',
+    title: 'Parameters & Scaffolding',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 4,
     content: `# Parameters & Scaffolding
 
@@ -609,10 +609,10 @@ For maximum alignment: pick a Golden Path closest to your target, run Ayu, re-AI
 `,
   },
   {
-    slug: "wiki-quality-gates",
-    title: "Quality Gates",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-quality-gates',
+    title: 'Quality Gates',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 5,
     content: `# Quality Gates & Boot Guarantee
 
@@ -698,10 +698,10 @@ Use validation warnings as a **pre-flight checklist** before handing the ZIP to 
 `,
   },
   {
-    slug: "wiki-ide-integrations",
-    title: "IDE & Agent Ecosystem",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-ide-integrations',
+    title: 'IDE & Agent Ecosystem',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 6,
     content: `# IDE & Agent Ecosystem
 
@@ -742,10 +742,10 @@ Platform Docs **Learning Center** articles (this section) are the long-form refe
 `,
   },
   {
-    slug: "wiki-billing-mcp-api",
-    title: "Billing, MCP & API",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-billing-mcp-api',
+    title: 'Billing, MCP & API',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 7,
     content: `# Billing, MCP & API
 
@@ -787,10 +787,10 @@ Polar.sh subscription events update workspace tier automatically. Configure \`PO
 `,
   },
   {
-    slug: "wiki-about-mantra-forge",
-    title: "Architecture & Philosophy",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-about-mantra-forge',
+    title: 'Architecture & Philosophy',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 8,
     content: `# Architecture & Philosophy
 
@@ -825,10 +825,10 @@ See also: [VPS & Hermes Operations](wiki-vps-hermes-operations) when Mantra Forg
 `,
   },
   {
-    slug: "wiki-vps-hermes-operations",
-    title: "VPS & Hermes Operations",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-vps-hermes-operations',
+    title: 'VPS & Hermes Operations',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 9,
     content: `# VPS & Hermes Operations
 
@@ -917,10 +917,10 @@ Wiki → **[Hermes Security Arsenal](wiki-hermes-security-arsenal)** for Kali MC
 `,
   },
   {
-    slug: "wiki-hermes-clone-pipeline",
-    title: "Hermes Website Clone Pipeline",
-    category: "wiki",
-    audience: "all",
+    slug: 'wiki-hermes-clone-pipeline',
+    title: 'Hermes Website Clone Pipeline',
+    category: 'wiki',
+    audience: 'all',
     sortOrder: 10,
     content: `# Hermes Website Clone Pipeline
 
@@ -996,10 +996,10 @@ See also: [VPS & Hermes Operations](wiki-vps-hermes-operations) · [Hermes Secur
 `,
   },
   {
-    slug: "wiki-whatsapp-gowa",
-    title: "WhatsApp GoWA + SaaS Bridge",
-    category: "wiki",
-    audience: "admin",
+    slug: 'wiki-whatsapp-gowa',
+    title: 'WhatsApp GoWA + SaaS Bridge',
+    category: 'wiki',
+    audience: 'admin',
     sortOrder: 10,
     content: `# WhatsApp GoWA — Member Chat & Payment Notifications
 
@@ -1053,10 +1053,10 @@ Hermes: \`uteke_recall\` namespace \`yura\` + search vault \`WhatsApp/\`.
 `,
   },
   {
-    slug: "wiki-hermes-security-arsenal",
-    title: "Hermes Security Arsenal",
-    category: "wiki",
-    audience: "admin",
+    slug: 'wiki-hermes-security-arsenal',
+    title: 'Hermes Security Arsenal',
+    category: 'wiki',
+    audience: 'admin',
     sortOrder: 11,
     content: `# Hermes Security Arsenal — Red Team & Bug Hunting
 
@@ -1121,10 +1121,10 @@ See also: [Hermes Website Clone Pipeline](wiki-hermes-clone-pipeline) · [VPS & 
 `,
   },
   {
-    slug: "wiki-hermes-memory-wiring",
-    title: "Hermes Memory & Wiring",
-    category: "wiki",
-    audience: "admin",
+    slug: 'wiki-hermes-memory-wiring',
+    title: 'Hermes Memory & Wiring',
+    category: 'wiki',
+    audience: 'admin',
     sortOrder: 12,
     content: `# Hermes Memory, Skills & Obsidian Wiring
 
@@ -1176,10 +1176,10 @@ See also: [VPS & Hermes Operations](wiki-vps-hermes-operations) · [Hermes Secur
 `,
   },
   {
-    slug: "learning-center-overview",
-    title: "Learning Center Overview",
-    category: "learning-center",
-    audience: "all",
+    slug: 'learning-center-overview',
+    title: 'Learning Center Overview',
+    category: 'learning-center',
+    audience: 'all',
     sortOrder: 0,
     content: `# Learning Center
 
@@ -1209,10 +1209,10 @@ The in-app **Learning Center** (🧠 button on the Configure Environment panel) 
 `,
   },
   {
-    slug: "param-target-ide-cursor",
-    title: "Parameter: Cursor IDE",
-    category: "learning-center",
-    audience: "all",
+    slug: 'param-target-ide-cursor',
+    title: 'Parameter: Cursor IDE',
+    category: 'learning-center',
+    audience: 'all',
     sortOrder: 10,
     content: `# Cursor IDE
 
@@ -1224,10 +1224,10 @@ Generates \`.cursorrules\` and \`.cursor/rules/mantra-project.mdc\` context tune
 `,
   },
   {
-    slug: "param-target-ide-claude",
-    title: "Parameter: Claude Code",
-    category: "learning-center",
-    audience: "all",
+    slug: 'param-target-ide-claude',
+    title: 'Parameter: Claude Code',
+    category: 'learning-center',
+    audience: 'all',
     sortOrder: 11,
     content: `# Claude Code
 
@@ -1237,10 +1237,10 @@ Prioritizes \`CLAUDE.md\`, hook files, and agent handoff docs formatted for Anth
 `,
   },
   {
-    slug: "param-database-postgresql",
-    title: "Parameter: PostgreSQL",
-    category: "learning-center",
-    audience: "all",
+    slug: 'param-database-postgresql',
+    title: 'Parameter: PostgreSQL',
+    category: 'learning-center',
+    audience: 'all',
     sortOrder: 20,
     content: `# PostgreSQL
 
@@ -1255,10 +1255,10 @@ Pair with **Prisma** or **Drizzle ORM** parameter for ORM-specific patterns.
 `,
   },
   {
-    slug: "param-deployment-render",
-    title: "Parameter: Render",
-    category: "learning-center",
-    audience: "all",
+    slug: 'param-deployment-render',
+    title: 'Parameter: Render',
+    category: 'learning-center',
+    audience: 'all',
     sortOrder: 30,
     content: `# Render Deployment
 
@@ -1276,9 +1276,9 @@ See **Operations → Pack Generation Pipeline** for CI workflow templates.
 
 export const SEED_CHANGELOG: SeedChangelog[] = [
   {
-    version: "1.4.4",
-    title: "Hermes Memory & Wiring — VPS audit docs",
-    category: "docs",
+    version: '1.4.4',
+    title: 'Hermes Memory & Wiring — VPS audit docs',
+    category: 'docs',
     body: `## Added
 - Repo: \`docs/ops/HERMES_MEMORY_WIRING.md\` — dual-layer memory, curator, Obsidian fix, dashboard token
 - Wiki vault: \`docs/wiki/Hermes/Memory-Wiring.md\` + \`docs/wiki/Hermes/README.md\`
@@ -1290,12 +1290,12 @@ export const SEED_CHANGELOG: SeedChangelog[] = [
 - Obsidian write fix: docker \`obsidian-mcp\` with \`--user 999:994\`
 - Curator: 82 agent-created skills, creation_nudge_interval 15
 - Mantra AI Dashboard \`HERMES_INTERNAL_TOKEN\` must match Forge`,
-    publishedAt: "2026-07-18T00:00:00.000Z",
+    publishedAt: '2026-07-18T00:00:00.000Z',
   },
   {
-    version: "1.4.3",
-    title: "Hermes Security Arsenal — Kali MCP + Nova-Arsenal",
-    category: "docs",
+    version: '1.4.3',
+    title: 'Hermes Security Arsenal — Kali MCP + Nova-Arsenal',
+    category: 'docs',
     body: `## Added
 - Repo guide: \`docs/ops/HERMES_CLONE_PIPELINE.md\` companion \`docs/ops/HERMES_SECURITY_ARSENAL.md\`
 - Wiki: **Hermes Security Arsenal** (\`wiki-hermes-security-arsenal\`)
@@ -1314,12 +1314,12 @@ export const SEED_CHANGELOG: SeedChangelog[] = [
 - Kali MCP is two-part: server on Kali VM, client on Hermes VPS via SSH tunnel
 - Red-team recon builds on clone pipeline (routes.json → API map → scan → REPORT.md)
 - Nova Docker optional; stdio MCP sufficient for Hermes gateway`,
-    publishedAt: "2026-06-30T12:00:00.000Z",
+    publishedAt: '2026-06-30T12:00:00.000Z',
   },
   {
-    version: "1.4.2",
-    title: "Hermes Website Clone Pipeline",
-    category: "docs",
+    version: '1.4.2',
+    title: 'Hermes Website Clone Pipeline',
+    category: 'docs',
     body: `## Added
 - Repo guide: \`docs/ops/HERMES_CLONE_PIPELINE.md\` — Pipeline B, verify, publish, learnings
 - Wiki: **Hermes Website Clone Pipeline** (\`wiki-hermes-clone-pipeline\`)
@@ -1333,12 +1333,12 @@ export const SEED_CHANGELOG: SeedChangelog[] = [
 - Vite public proxy requires \`allowedHosts\` + \`base\` path
 - webcloner: pin \`pixelmatch@5.3.0\` for CJS compat
 - Public compare URLs: \`/clone/<slug>/\` and \`/clone/qa/<slug>/\``,
-    publishedAt: "2026-07-02T00:00:00.000Z",
+    publishedAt: '2026-07-02T00:00:00.000Z',
   },
   {
-    version: "1.4.1",
-    title: "VPS & Hermes Operations Documentation",
-    category: "docs",
+    version: '1.4.1',
+    title: 'VPS & Hermes Operations Documentation',
+    category: 'docs',
     body: `## Added
 - Repo runbook: \`docs/ops/VPS_HERMES_RUNBOOK.md\` — Mantra Forge + Hermes co-hosting, Telegram, Uteke MCP, Crawl4AI, dual-layer memory
 - Wiki: **VPS & Hermes Operations** (\`wiki-vps-hermes-operations\`)
@@ -1350,12 +1350,12 @@ export const SEED_CHANGELOG: SeedChangelog[] = [
 - Hermes must not run from \`/root\` — use dedicated \`hermes\` user and \`WorkingDirectory=/home/hermes/projects\`
 - Uteke Docker: bind \`0.0.0.0\` inside container to fix host connection reset on MCP HTTP
 - Dual-layer memory: Hermes MEMORY for profile; Uteke for research and decisions`,
-    publishedAt: "2026-07-01T00:00:00.000Z",
+    publishedAt: '2026-07-01T00:00:00.000Z',
   },
   {
-    version: "1.4.0",
-    title: "Home UI, Settings Monitoring & Docs Sync",
-    category: "docs",
+    version: '1.4.0',
+    title: 'Home UI, Settings Monitoring & Docs Sync',
+    category: 'docs',
     body: `## Added
 - Settings modal sections: Account, Workspace, Integrations, Monitoring, Superadmin
 - Monitoring tabs: System health (\`/api/health\`), Local pack audit (3-day IndexedDB index)
@@ -1368,12 +1368,12 @@ export const SEED_CHANGELOG: SeedChangelog[] = [
 - AI Pick: Free = heuristic \`stackResolver\`; Team = LLM + tag pills
 - Ayu Architect: single CTA in Configure Environment (no duplicate modal openers)
 - Home tier copy centralized in \`src/data/forgeHomeCopy.js\``,
-    publishedAt: "2026-06-30T00:00:00.000Z",
+    publishedAt: '2026-06-30T00:00:00.000Z',
   },
   {
-    version: "1.3.0",
-    title: "Generation Engine Wiki & Quality Fixes",
-    category: "docs",
+    version: '1.3.0',
+    title: 'Generation Engine Wiki & Quality Fixes',
+    category: 'docs',
     body: `## Added
 - Wiki: Generation Engine — full pipeline (blueprint → scaffold → Phase 2/3 → validation)
 - Wiki: Parameters & Scaffolding — AI Pick, Golden Paths, honest parameter matrix
@@ -1382,12 +1382,12 @@ export const SEED_CHANGELOG: SeedChangelog[] = [
 ## Fixed
 - \`forgeEngine.js\`: import \`FMAP\` for Phase 3 cross-file prompts (prevent ReferenceError)
 - Golden Path presets: \`uiLibrary\` and \`formValid\` tag keys aligned with \`TAG_GROUPS\``,
-    publishedAt: "2026-06-25T00:00:00.000Z",
+    publishedAt: '2026-06-25T00:00:00.000Z',
   },
   {
-    version: "1.2.2",
-    title: "Documentation consistency pass",
-    category: "docs",
+    version: '1.2.2',
+    title: 'Documentation consistency pass',
+    category: 'docs',
     body: `## Fixed
 - Tier tables aligned with \`tier-features.json\` and \`tierFileGate.js\` (file counts, MCP, harness, CI)
 - Pack history retention corrected to **3-day** TTL (local + cloud)
@@ -1396,12 +1396,12 @@ export const SEED_CHANGELOG: SeedChangelog[] = [
 
 ## Improved
 - Quick Start tier callouts for Ayu, MCP, Golden Paths, and Customize tags`,
-    publishedAt: "2026-06-24T18:00:00.000Z",
+    publishedAt: '2026-06-24T18:00:00.000Z',
   },
   {
-    version: "1.2.1",
-    title: "Polar-Inspired Wiki Redesign",
-    category: "docs",
+    version: '1.2.1',
+    title: 'Polar-Inspired Wiki Redesign',
+    category: 'docs',
     body: `## Added
 - Wiki landing page with hero banner, grouped sidebar navigation, and on-page TOC
 - New articles: Quick Start, Problems We Solve, Core Features, IDE Integrations, Billing/MCP/API
@@ -1410,12 +1410,12 @@ export const SEED_CHANGELOG: SeedChangelog[] = [
 ## Improved
 - Documentation seed syncs on startup (upsert by slug) so built-in articles stay current
 - Wiki is now the default docs section with Introduction as landing page`,
-    publishedAt: "2026-06-24T12:00:00.000Z",
+    publishedAt: '2026-06-24T12:00:00.000Z',
   },
   {
-    version: "1.2.0",
-    title: "Platform Documentation & Wiki",
-    category: "docs",
+    version: '1.2.0',
+    title: 'Platform Documentation & Wiki',
+    category: 'docs',
     body: `## Added
 - Platform Docs page with Operations, Wiki, Learning Center, and Changelog sections
 - Superadmin tab in Settings → Platform docs
@@ -1426,12 +1426,12 @@ export const SEED_CHANGELOG: SeedChangelog[] = [
 - MCP active-pack endpoint now requires authentication
 - Server pack history merged in History view
 - Team tier receives CI workflow and vitest smoke templates`,
-    publishedAt: "2026-06-24T00:00:00.000Z",
+    publishedAt: '2026-06-24T00:00:00.000Z',
   },
   {
-    version: "1.1.0",
-    title: "Trust & Boot Guarantee (Phase A/B)",
-    category: "feature",
+    version: '1.1.0',
+    title: 'Trust & Boot Guarantee (Phase A/B)',
+    category: 'feature',
     body: `## Added
 - P2.1 contract validator (schema ↔ API ↔ design entities)
 - Enhanced boot check for package.json and Prisma syntax
@@ -1441,18 +1441,18 @@ export const SEED_CHANGELOG: SeedChangelog[] = [
 ## Fixed
 - Workspace crash from missing ChatbotPanel import
 - FILES_CORE alignment with forgeEngine IDE filters`,
-    publishedAt: "2026-06-20T00:00:00.000Z",
+    publishedAt: '2026-06-20T00:00:00.000Z',
   },
   {
-    version: "1.0.0",
-    title: "Mantra Forge GA",
-    category: "release",
+    version: '1.0.0',
+    title: 'Mantra Forge GA',
+    category: 'release',
     body: `## Initial release
 - BYOK multi-provider generation (Anthropic, OpenAI, Gemini, OpenRouter)
 - Better-Auth with HMAC-signed sessions
 - Polar.sh billing webhooks
 - MCP SSE server for Team tier
 - Four-phase context pack generation engine`,
-    publishedAt: "2026-06-01T00:00:00.000Z",
+    publishedAt: '2026-06-01T00:00:00.000Z',
   },
 ];

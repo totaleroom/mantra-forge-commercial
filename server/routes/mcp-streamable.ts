@@ -1,23 +1,24 @@
-import { Hono } from "hono";
-import { RESPONSE_ALREADY_SENT } from "@hono/node-server/utils/response";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { createMcpServer } from "../mcp.js";
-import { prisma } from "../auth.js";
-import { isMcpEligible } from "../middleware/auth.js";
+import { Hono } from 'hono';
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { eq } from 'drizzle-orm';
+import { createMcpServer } from '../mcp.js';
+import { db, user as userTable } from '../db/index.js';
+import { isMcpEligible } from '../middleware/auth.js';
 
 export const mcpStreamableRouter = new Hono();
 
 function extractMcpToken(c: any): string {
-  const header = c.req.header("x-mcp-token") || "";
+  const header = c.req.header('x-mcp-token') || '';
   if (header) return header;
-  const auth = c.req.header("authorization") || "";
-  if (auth.toLowerCase().startsWith("bearer ")) return auth.slice(7).trim();
-  return "";
+  const auth = c.req.header('authorization') || '';
+  if (auth.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
+  return '';
 }
 
 async function resolveUserByMcpToken(token: string) {
   if (!token) return null;
-  return await prisma.user.findUnique({ where: { mcpToken: token } });
+  const [row] = await db.select().from(userTable).where(eq(userTable.mcpToken, token)).limit(1);
+  return row ?? null;
 }
 
 /**
@@ -27,58 +28,53 @@ async function resolveUserByMcpToken(token: string) {
 async function handleStreamableMcp(c: any) {
   const token = extractMcpToken(c);
   if (!token) {
-    return c.json({ error: "Unauthorized: Missing MCP token." }, 401);
+    return c.json({ error: 'Unauthorized: Missing MCP token.' }, 401);
   }
 
   let authenticatedUser: { id: string };
   try {
     const user = await resolveUserByMcpToken(token);
     if (!user) {
-      return c.json({ error: "Unauthorized: Invalid token." }, 401);
+      return c.json({ error: 'Unauthorized: Invalid token.' }, 401);
     }
 
     if (!isMcpEligible(user)) {
-      return c.json(
-        { error: "Forbidden: MCP server requires a Pro or Team subscription." },
-        403
-      );
+      return c.json({ error: 'Forbidden: MCP server requires a Pro or Team subscription.' }, 403);
     }
     authenticatedUser = user;
   } catch (err: any) {
-    console.error("[MCP Streamable] Auth error:", err.message);
-    return c.json({ error: "Internal auth error" }, 500);
-  }
-
-  const nodeReq = (c.env as any)?.incoming || (c.req as any)?.raw;
-  const nodeRes = (c.env as any)?.outgoing || (c.res as any)?.raw;
-  if (!nodeReq || !nodeRes) {
-    return c.json({ error: "Not running in a Node.js environment" }, 500);
+    console.error('[MCP Streamable] Auth error:', err.message);
+    return c.json({ error: 'Internal auth error' }, 500);
   }
 
   const server = createMcpServer({ userId: authenticatedUser.id });
-  const transport = new StreamableHTTPServerTransport({
+  const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
   });
 
-  nodeRes.on("close", () => {
+  let cleanedUp = false;
+  const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
     void transport.close();
     void server.close();
-  });
+  };
+
+  c.req.raw.signal?.addEventListener('abort', cleanup, { once: true });
 
   try {
     await server.connect(transport);
-    await transport.handleRequest(nodeReq, nodeRes);
-    return RESPONSE_ALREADY_SENT;
-  } catch (err: any) {
-    console.error("[MCP Streamable] Request error:", err.message);
-    void transport.close();
-    void server.close();
-    if (!nodeRes.headersSent) {
-      return c.json({ error: "MCP request handling failed" }, 500);
+    const response = await transport.handleRequest(c.req.raw);
+    if (!response.headers.get('content-type')?.includes('text/event-stream')) {
+      cleanup();
     }
-    return RESPONSE_ALREADY_SENT;
+    return response;
+  } catch (err: any) {
+    console.error('[MCP Streamable] Request error:', err.message);
+    cleanup();
+    return c.json({ error: 'MCP request handling failed' }, 500);
   }
 }
 
-mcpStreamableRouter.all("/mcp", handleStreamableMcp);
-mcpStreamableRouter.all("/api/mcp/http", handleStreamableMcp);
+mcpStreamableRouter.all('/mcp', handleStreamableMcp);
+mcpStreamableRouter.all('/api/mcp/http', handleStreamableMcp);

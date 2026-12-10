@@ -25,44 +25,46 @@ export async function exportToGitHub(options: GitHubExportOptions): Promise<GitH
   const { token, repoName, isPrivate = false, description, files } = options;
 
   if (!token || !token.trim()) {
-    throw new Error("GitHub token is required to export repository.");
+    throw new Error('GitHub token is required to export repository.');
   }
 
   const cleanRepoName = repoName
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/[^a-z0-9_-]/g, '-')
+    .replace(/^-+|-+$/g, '');
 
   if (!cleanRepoName) {
-    throw new Error("Invalid repository name.");
+    throw new Error('Invalid repository name.');
   }
 
   const headers = {
     Authorization: `Bearer ${token.trim()}`,
-    Accept: "application/vnd.github.v3+json",
-    "User-Agent": "Mantra-Forge-Agentic-Exporter/1.0",
-    "Content-Type": "application/json",
+    Accept: 'application/vnd.github.v3+json',
+    'User-Agent': 'Mantra-Forge-Agentic-Exporter/1.0',
+    'Content-Type': 'application/json',
   };
 
   // 1. Get authenticated user login
-  const userRes = await fetch("https://api.github.com/user", { headers });
+  const userRes = await fetch('https://api.github.com/user', { headers });
   if (!userRes.ok) {
     const errBody = await userRes.text();
-    throw new Error(`Failed to authenticate with GitHub: ${userRes.status} ${userRes.statusText} (${errBody})`);
+    throw new Error(
+      `Failed to authenticate with GitHub: ${userRes.status} ${userRes.statusText} (${errBody})`
+    );
   }
   const userData = (await userRes.json()) as { login: string };
   const owner = userData.login;
 
   // 2. Create the repository
   const targetRepo = cleanRepoName;
-  const createRes = await fetch("https://api.github.com/user/repos", {
-    method: "POST",
+  const createRes = await fetch('https://api.github.com/user/repos', {
+    method: 'POST',
     headers,
     body: JSON.stringify({
       name: cleanRepoName,
       private: isPrivate,
-      description: description || "Autonomous application generated with Mantra Forge Studio V2",
+      description: description || 'Autonomous application generated with Mantra Forge Studio V2',
       auto_init: true,
     }),
   });
@@ -71,7 +73,7 @@ export async function exportToGitHub(options: GitHubExportOptions): Promise<GitH
     const status = createRes.status;
     const errText = await createRes.text();
     // If repo exists (422 already exists), reuse it
-    if (status !== 422 || !errText.includes("already exists")) {
+    if (status !== 422 || !errText.includes('already exists')) {
       throw new Error(`GitHub repository creation failed: ${errText}`);
     }
   }
@@ -80,11 +82,17 @@ export async function exportToGitHub(options: GitHubExportOptions): Promise<GitH
   await new Promise((resolve) => setTimeout(resolve, 1500));
 
   // 3. Get latest commit SHA on main or master branch
-  let baseBranch = "main";
-  let refRes = await fetch(`https://api.github.com/repos/${owner}/${targetRepo}/git/ref/heads/main`, { headers });
+  let baseBranch = 'main';
+  let refRes = await fetch(
+    `https://api.github.com/repos/${owner}/${targetRepo}/git/ref/heads/main`,
+    { headers }
+  );
   if (!refRes.ok) {
-    baseBranch = "master";
-    refRes = await fetch(`https://api.github.com/repos/${owner}/${targetRepo}/git/ref/heads/master`, { headers });
+    baseBranch = 'master';
+    refRes = await fetch(
+      `https://api.github.com/repos/${owner}/${targetRepo}/git/ref/heads/master`,
+      { headers }
+    );
   }
 
   let latestCommitSha: string | null = null;
@@ -95,9 +103,9 @@ export async function exportToGitHub(options: GitHubExportOptions): Promise<GitH
 
   // 4. Create Tree with all files
   const treeItems = files.map((file) => ({
-    path: file.path.replace(/^\/+/, ""),
-    mode: "100644" as const,
-    type: "blob" as const,
+    path: file.path.replace(/^\/+/, ''),
+    mode: '100644' as const,
+    type: 'blob' as const,
     content: file.content,
   }));
 
@@ -109,7 +117,7 @@ export async function exportToGitHub(options: GitHubExportOptions): Promise<GitH
   }
 
   const treeRes = await fetch(`https://api.github.com/repos/${owner}/${targetRepo}/git/trees`, {
-    method: "POST",
+    method: 'POST',
     headers,
     body: JSON.stringify(treePayload),
   });
@@ -122,7 +130,7 @@ export async function exportToGitHub(options: GitHubExportOptions): Promise<GitH
 
   // 5. Create Commit
   const commitPayload: Record<string, unknown> = {
-    message: "feat: autonomous project export from Mantra Forge Studio V2",
+    message: 'feat: autonomous project export from Mantra Forge Studio V2',
     tree: treeData.sha,
   };
   if (latestCommitSha) {
@@ -130,7 +138,7 @@ export async function exportToGitHub(options: GitHubExportOptions): Promise<GitH
   }
 
   const commitRes = await fetch(`https://api.github.com/repos/${owner}/${targetRepo}/git/commits`, {
-    method: "POST",
+    method: 'POST',
     headers,
     body: JSON.stringify(commitPayload),
   });
@@ -143,7 +151,7 @@ export async function exportToGitHub(options: GitHubExportOptions): Promise<GitH
 
   // 6. Update reference to point to new commit
   await fetch(`https://api.github.com/repos/${owner}/${targetRepo}/git/refs/heads/${baseBranch}`, {
-    method: "PATCH",
+    method: 'PATCH',
     headers,
     body: JSON.stringify({
       sha: commitData.sha,

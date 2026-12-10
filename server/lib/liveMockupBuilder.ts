@@ -5,73 +5,86 @@
  */
 
 function escapeHtml(value: unknown): string {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function safeJsonForScript(value: unknown): string {
   return JSON.stringify(value ?? null)
-    .replace(/</g, "\\u003c")
-    .replace(/>/g, "\\u003e")
-    .replace(/&/g, "\\u0026");
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
 }
 
 function sampleFieldValue(fieldName: string, prismaType: string, idx: number): string {
   const low = fieldName.toLowerCase();
-  if (low.includes("email")) return `user${idx + 1}@domain.local`;
-  if (low.includes("status")) return idx % 2 === 0 ? "Active" : "Pending";
-  if (low.includes("title") || low.includes("name")) return `Item ${idx + 1}`;
-  if (low.includes("amount") || low.includes("price") || low.includes("total")) return String((idx + 1) * 125000);
-  if (low.includes("count") || low.includes("qty")) return String((idx + 1) * 4);
-  if (prismaType === "Boolean") return idx % 2 === 0 ? "true" : "false";
-  if (prismaType === "Int" || prismaType === "Float") return String((idx + 1) * 10);
-  if (prismaType === "DateTime") return new Date(Date.now() - idx * 86400000).toISOString().slice(0, 10);
+  if (low.includes('email')) return `user${idx + 1}@domain.local`;
+  if (low.includes('status')) return idx % 2 === 0 ? 'Active' : 'Pending';
+  if (low.includes('title') || low.includes('name')) return `Item ${idx + 1}`;
+  if (low.includes('amount') || low.includes('price') || low.includes('total'))
+    return String((idx + 1) * 125000);
+  if (low.includes('count') || low.includes('qty')) return String((idx + 1) * 4);
+  if (prismaType === 'Boolean') return idx % 2 === 0 ? 'true' : 'false';
+  if (prismaType === 'Int' || prismaType === 'Float') return String((idx + 1) * 10);
+  if (prismaType === 'DateTime')
+    return new Date(Date.now() - idx * 86400000).toISOString().slice(0, 10);
   return `${fieldName}-${idx + 1}`;
 }
 
 export function buildLiveMockupHtmlFromIR(
   meta: any = {},
   ir: any = {},
-  prdExcerpt = "",
-  sourcePrompt = "",
+  prdExcerpt = '',
+  sourcePrompt = ''
 ): string {
-  const projectName = String(meta?.projectName || "Mantra Project").trim() || "Mantra Project";
-  const oneLiner = String(meta?.oneLiner || "Interactive domain prototype grounded in Project IR.").trim();
-  const appType = String(meta?.appType || "Fullstack Application").trim();
-  const tenancy = String(ir?.tenancy || meta?.tenancy || "user").trim();
-  const roles: string[] = Array.isArray(meta?.roles) && meta.roles.length ? meta.roles : ["admin", "member"];
+  const projectName = String(meta?.projectName || 'Mantra Project').trim() || 'Mantra Project';
+  const oneLiner = String(
+    meta?.oneLiner || 'Interactive domain prototype grounded in Project IR.'
+  ).trim();
+  const appType = String(meta?.appType || 'Fullstack Application').trim();
+  const tenancy = String(ir?.tenancy || meta?.tenancy || 'user').trim();
+  const roles: string[] =
+    Array.isArray(meta?.roles) && meta.roles.length ? meta.roles : ['admin', 'member'];
   const features: string[] = Array.isArray(meta?.coreFeatures) ? meta.coreFeatures.slice(0, 6) : [];
   const stack = meta?.techStack || {};
   const combinedHint = `${projectName} ${appType} ${oneLiner} ${sourcePrompt}`.toLowerCase();
-  const isMonochromeAstryx = /\b(monochrome|minimal white|calm monochrome|meta astryx)\b/.test(combinedHint);
-  const isProjectTracking = /\b(gantt|predecessor|critical path|project management|project tracking|microsoft project)\b/.test(combinedHint);
+  const isMonochromeAstryx = /\b(monochrome|minimal white|calm monochrome|meta astryx)\b/.test(
+    combinedHint
+  );
+  const isProjectTracking =
+    /\b(gantt|predecessor|critical path|project management|project tracking|microsoft project)\b/.test(
+      combinedHint
+    );
 
   const entities = (Array.isArray(ir?.entities) ? ir.entities : []).map((e: any) => {
     const rawFields = Array.isArray(e?.fields) ? e.fields : [];
     const editableFields = rawFields.filter(
       (f: any) =>
         f?.name &&
-        !["id", "createdAt", "updatedAt", "userId", "workspaceId"].includes(f.name) &&
-        !f.isRelation,
+        !['id', 'createdAt', 'updatedAt', 'userId', 'workspaceId'].includes(f.name) &&
+        !f.isRelation
     );
-    const displayFields = (editableFields.length ? editableFields : rawFields.slice(0, 4)).slice(0, 5);
+    const displayFields = (editableFields.length ? editableFields : rawFields.slice(0, 4)).slice(
+      0,
+      5
+    );
     const seedRows = [0, 1, 2].map((idx) => {
       const row: Record<string, string> = { id: `#${101 + idx}` };
       for (const f of displayFields) {
-        row[f.name] = sampleFieldValue(f.name, String(f.prismaType || "String"), idx);
+        row[f.name] = sampleFieldValue(f.name, String(f.prismaType || 'String'), idx);
       }
       return row;
     });
     return {
-      modelName: String(e?.modelName || "Record"),
-      description: String(e?.description || ""),
+      modelName: String(e?.modelName || 'Record'),
+      description: String(e?.description || ''),
       fields: displayFields.map((f: any) => ({
         name: String(f.name),
-        type: String(f.prismaType || "String"),
+        type: String(f.prismaType || 'String'),
         required: !f.optional,
       })),
       seedRows,
@@ -79,15 +92,15 @@ export function buildLiveMockupHtmlFromIR(
   });
 
   const endpoints = (Array.isArray(ir?.endpoints) ? ir.endpoints : []).map((ep: any) => ({
-    method: String(ep?.method || "GET"),
-    path: String(ep?.path || "/api/health"),
-    entity: String(ep?.entity || "Core"),
+    method: String(ep?.method || 'GET'),
+    path: String(ep?.path || '/api/health'),
+    entity: String(ep?.entity || 'Core'),
     auth: Boolean(ep?.auth ?? true),
   }));
 
   const views = (Array.isArray(ir?.views) ? ir.views : []).map((v: any) => ({
-    name: String(v?.name || "View"),
-    route: String(v?.route || "/"),
+    name: String(v?.name || 'View'),
+    route: String(v?.route || '/'),
   }));
 
   const clientState = {
@@ -106,15 +119,15 @@ export function buildLiveMockupHtmlFromIR(
   <title>${escapeHtml(projectName)} — Interactive Preview</title>
   <style>
     :root {
-      --bg: ${isMonochromeAstryx ? "#ffffff" : "#fcf9f8"};
+      --bg: ${isMonochromeAstryx ? '#ffffff' : '#fcf9f8'};
       --surface: #ffffff;
-      --surf-low: ${isMonochromeAstryx ? "#f7f7f8" : "#f6f3f2"};
-      --surf-high: ${isMonochromeAstryx ? "#ededf0" : "#eae7e7"};
-      --border: ${isMonochromeAstryx ? "#e5e5e8" : "#dfdbda"};
-      --ink: ${isMonochromeAstryx ? "#111113" : "#1c1b1b"};
+      --surf-low: ${isMonochromeAstryx ? '#f7f7f8' : '#f6f3f2'};
+      --surf-high: ${isMonochromeAstryx ? '#ededf0' : '#eae7e7'};
+      --border: ${isMonochromeAstryx ? '#e5e5e8' : '#dfdbda'};
+      --ink: ${isMonochromeAstryx ? '#111113' : '#1c1b1b'};
       --muted: #5c5f61;
-      --primary: ${isMonochromeAstryx ? "#111113" : "#FF4400"};
-      --primary-soft: ${isMonochromeAstryx ? "rgba(17, 17, 19, 0.06)" : "rgba(255, 68, 0, 0.08)"};
+      --primary: ${isMonochromeAstryx ? '#111113' : '#FF4400'};
+      --primary-soft: ${isMonochromeAstryx ? 'rgba(17, 17, 19, 0.06)' : 'rgba(255, 68, 0, 0.08)'};
       --green: #15803d;
       --green-soft: #ecfdf5;
     }
@@ -315,7 +328,7 @@ export function buildLiveMockupHtmlFromIR(
         <span>Kalender &amp; Timer</span>
         <span class="badge" id="nav-timer">00:00</span>
       </button>`
-          : ""
+          : ''
       }
       ${entities
         .map(
@@ -323,9 +336,9 @@ export function buildLiveMockupHtmlFromIR(
       <button class="nav-btn" onclick="switchView('entity:${idx}', this)">
         <span>${escapeHtml(ent.modelName)}</span>
         <span class="badge" id="nav-count-${idx}">${ent.seedRows.length}</span>
-      </button>`,
+      </button>`
         )
-        .join("")}
+        .join('')}
       <button class="nav-btn" onclick="switchView('endpoints', this)">
         <span>API Contract</span>
         <span class="badge">${endpoints.length}</span>
@@ -339,16 +352,16 @@ export function buildLiveMockupHtmlFromIR(
           <p class="subtitle">${escapeHtml(oneLiner)}</p>
           <div class="pill-row">
             <span class="pill primary">Isolasi: ${escapeHtml(tenancy)}</span>
-            ${roles.map((r) => `<span class="pill">Role: ${escapeHtml(r)}</span>`).join("")}
-            ${stack.framework || stack.frontend ? `<span class="pill">${escapeHtml(stack.framework || stack.frontend)}</span>` : ""}
-            ${stack.backend ? `<span class="pill">${escapeHtml(stack.backend)}</span>` : ""}
-            ${stack.database ? `<span class="pill">${escapeHtml(stack.database)}</span>` : ""}
+            ${roles.map((r) => `<span class="pill">Role: ${escapeHtml(r)}</span>`).join('')}
+            ${stack.framework || stack.frontend ? `<span class="pill">${escapeHtml(stack.framework || stack.frontend)}</span>` : ''}
+            ${stack.backend ? `<span class="pill">${escapeHtml(stack.backend)}</span>` : ''}
+            ${stack.database ? `<span class="pill">${escapeHtml(stack.database)}</span>` : ''}
           </div>
         </div>
         ${
           entities.length > 0
             ? `<button class="btn btn-primary" onclick="openAddModal(activeEntityIndex)">+ Tambah ${escapeHtml(entities[0].modelName)}</button>`
-            : ""
+            : ''
         }
       </div>
 
@@ -366,7 +379,7 @@ export function buildLiveMockupHtmlFromIR(
             features.length
               ? `<ul style="padding-left:18px;color:var(--muted);display:grid;gap:4px;">${features
                   .map((f) => `<li>${escapeHtml(f)}</li>`)
-                  .join("")}</ul>`
+                  .join('')}</ul>`
               : `<p style="color:var(--muted);">Prototipe interaktif disusun langsung dari entitas Project IR dan kontrak OpenAPI.</p>`
           }
         </div>
@@ -374,7 +387,7 @@ export function buildLiveMockupHtmlFromIR(
         ${
           prdExcerpt
             ? `<div class="card"><div style="font-weight:700;margin-bottom:6px;">Ringkasan PRD</div><pre style="white-space:pre-wrap;font-family:inherit;font-size:11.5px;color:var(--muted);max-height:180px;overflow:auto;">${escapeHtml(prdExcerpt.slice(0, 900))}</pre></div>`
-            : ""
+            : ''
         }
       </section>
 
@@ -418,7 +431,7 @@ export function buildLiveMockupHtmlFromIR(
           </div>
         </div>
       </section>`
-          : ""
+          : ''
       }
 
       <section id="view-entity" style="display:none;">
@@ -458,10 +471,10 @@ export function buildLiveMockupHtmlFromIR(
                     <td><span class="badge">${escapeHtml(ep.method)}</span></td>
                     <td><code>${escapeHtml(ep.path)}</code></td>
                     <td>${escapeHtml(ep.entity)}</td>
-                    <td><span class="badge ${ep.auth ? "badge-ok" : ""}">${ep.auth ? "Required" : "Public"}</span></td>
-                  </tr>`,
+                    <td><span class="badge ${ep.auth ? 'badge-ok' : ''}">${ep.auth ? 'Required' : 'Public'}</span></td>
+                  </tr>`
                   )
-                  .join("")}
+                  .join('')}
               </tbody>
             </table>
           </div>

@@ -63,20 +63,17 @@ Notes:
    ```
 
 ## 6. Resetting All Accounts on an Existing Deployment
-If you ever need to wipe all users, sessions, workspaces, and context packs inside a running Dokploy container:
-1. Open **Terminal** on the Mantra Forge application in Dokploy (or `docker exec -it <container> sh`).
+If you ever need to wipe all users, sessions, workspaces, and context packs inside a running Docker container:
+1. Open a shell inside the running container (`docker exec -it <container> sh`).
 2. Run:
    ```bash
-   npx tsx scripts/reset-accounts.ts --yes
+   bun run scripts/reset-accounts.ts --yes
    ```
-   (Or `npm run db:reset-accounts -- --yes` when devDependencies are installed.)
+   (Or `bun run db:reset-accounts -- --yes` when devDependencies are installed.)
 
 ## 7. Pushing Local Changes Before Deploying
 When you have reviewed the local diff and are ready to push:
 ```bash
-cd /home/dev/projects/mantra-forge2K
 git status --short
-git add Dockerfile docker-compose.yml scripts/docker-entrypoint.sh scripts/reset-accounts.ts server/lib/bootstrapAdmin.ts package.json docs/ops/DOKPLOY_DEPLOY.md tests/bootstrapAdmin.test.ts
-git commit -m "chore(deploy): configure Dokploy entrypoint, mantraroom.my.id defaults, and account reset"
-git push origin feat/mcp-streamable-http
+git push origin <your-branch>
 ```

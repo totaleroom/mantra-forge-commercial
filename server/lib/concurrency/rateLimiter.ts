@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import crypto from 'crypto';
 
 /**
  * Pluggable rate limiter for the BYOK proxy. The in-process token-bucket is
@@ -39,7 +39,7 @@ class InMemoryTokenBucket implements RateLimiter, RateLimiterStats {
   constructor(
     private readonly name: string,
     private readonly capacity: number,
-    private readonly refillPerMin: number,
+    private readonly refillPerMin: number
   ) {}
 
   private get refillPerMs(): number {
@@ -86,15 +86,15 @@ class InMemoryTokenBucket implements RateLimiter, RateLimiterStats {
 function createLimiter(
   name: string,
   capacity: number,
-  refillPerMin: number,
+  refillPerMin: number
 ): RateLimiter & RateLimiterStats {
-  const backend = (process.env.RATE_LIMIT_BACKEND || "memory").toLowerCase();
-  if (backend === "redis") {
+  const backend = (process.env.RATE_LIMIT_BACKEND || 'memory').toLowerCase();
+  if (backend === 'redis') {
     // Redis-backed limiter belongs to the scale-out phase. The swap point is
     // here so adding instances later means implementing this branch, not
     // touching call sites. Fall back to in-process for now (no new deps).
     console.warn(
-      `[rateLimiter] Redis backend not yet implemented; using in-process for "${name}".`,
+      `[rateLimiter] Redis backend not yet implemented; using in-process for "${name}".`
     );
   }
   return new InMemoryTokenBucket(name, capacity, refillPerMin);
@@ -106,43 +106,31 @@ function createLimiter(
  * preventing a single user from monopolizing the proxy or making other users
  * behind the same IP queue.
  */
-export const aiProxyLimiter: RateLimiter & RateLimiterStats = createLimiter(
-  "aiProxy",
-  90,
-  90,
-);
+export const aiProxyLimiter: RateLimiter & RateLimiterStats = createLimiter('aiProxy', 90, 90);
 
 /**
  * Per-IP abuse backstop applied to all /api/*. ~600/min lets legitimate
  * multi-user traffic behind one NAT pass while stopping floods.
  */
-export const abuseLimiter: RateLimiter & RateLimiterStats = createLimiter(
-  "abuse",
-  600,
-  600,
-);
+export const abuseLimiter: RateLimiter & RateLimiterStats = createLimiter('abuse', 600, 600);
 
 /** Per-IP limiter for client-side error reports (~30/min). */
 export const clientEventsLimiter: RateLimiter & RateLimiterStats = createLimiter(
-  "clientEvents",
+  'clientEvents',
   30,
-  30,
+  30
 );
 
 /** Tight limiter for emergency admin bypass attempts (~5/min per IP). */
 export const adminBypassLimiter: RateLimiter & RateLimiterStats = createLimiter(
-  "adminBypass",
+  'adminBypass',
   5,
-  5,
+  5
 );
 
 /** Short, stable, non-secret bucket key derived from arbitrary identifying input. */
 export function hashKey(input: string): string {
-  return crypto
-    .createHash("sha256")
-    .update(input)
-    .digest("base64url")
-    .slice(0, 32);
+  return crypto.createHash('sha256').update(input).digest('base64url').slice(0, 32);
 }
 
 export function getStats(): Record<string, number> {
@@ -160,7 +148,7 @@ export function getStats(): Record<string, number> {
  */
 export function makeRateLimitMiddleware(
   limiter: RateLimiter,
-  opts: { getKey: (c: any) => string; cost?: number },
+  opts: { getKey: (c: any) => string; cost?: number }
 ): (c: any, next: any) => Promise<any> {
   const cost = opts.cost ?? 1;
   return async (c: any, next: any): Promise<any> => {
@@ -168,8 +156,8 @@ export function makeRateLimitMiddleware(
     const result = limiter.consume(key, cost);
     if (!result.ok) {
       const retryAfterSec = Math.max(1, Math.ceil(result.retryAfterMs / 1000));
-      c.header("Retry-After", String(retryAfterSec));
-      return c.json({ error: "Too many requests. Please try again later." }, 429);
+      c.header('Retry-After', String(retryAfterSec));
+      return c.json({ error: 'Too many requests. Please try again later.' }, 429);
     }
     return await next();
   };

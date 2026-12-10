@@ -94,7 +94,10 @@ export async function handleIndexNowMiddleware(c: Context, next: () => Promise<v
 const INDEXNOW_URLS = ['/', '/legal/', '/llms.txt', '/ai.txt'];
 
 /** Notify Bing/Yandex via IndexNow (Google uses Search Console). */
-export async function submitIndexNow(siteUrl: string, key: string): Promise<{ ok: boolean; status: number; body: string }> {
+export async function submitIndexNow(
+  siteUrl: string,
+  key: string
+): Promise<{ ok: boolean; status: number; body: string }> {
   const host = new URL(siteUrl).host;
   const urlList = INDEXNOW_URLS.map((p) => (p === '/' ? `${siteUrl}/` : `${siteUrl}${p}`));
   const res = await fetch('https://api.indexnow.org/indexnow', {
